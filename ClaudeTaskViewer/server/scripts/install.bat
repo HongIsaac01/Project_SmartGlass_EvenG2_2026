@@ -14,7 +14,7 @@ where winget >nul 2>nul || (
   echo winget not found. Install Node.js 22+ from https://nodejs.org/en/download and re-run.
   goto fail
 )
-winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+winget install --source winget -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
 rem winget can return non-zero even after a successful install; the node check below decides.
 call :refresh_path
 :node_ok

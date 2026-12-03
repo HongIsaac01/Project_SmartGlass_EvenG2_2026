@@ -7,7 +7,7 @@ pushd "%~dp0" || exit /b 1
 call :find_py && goto py_ok
 echo Installing Python 3.12...
 where winget >nul 2>nul || (echo winget not found. Install Python 3.9+ from https://www.python.org/downloads/ and re-run. & goto fail)
-winget install -e --id Python.Python.3.12 --scope user --accept-source-agreements --accept-package-agreements
+winget install --source winget -e --id Python.Python.3.12 --scope user --accept-source-agreements --accept-package-agreements
 rem winget updates PATH in the registry only; reload it into this window.
 for /f "delims=" %%p in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%p"
 call :find_py || (echo Python not found after install. Open a new terminal and re-run. & goto fail)
