@@ -111,7 +111,8 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 - 부팅 시 자동 실행하려면 `server/scripts/autostart install`을 실행하세요. → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
 - (선택) 휴대폰에서 지시하려면 `server/.env`에 `CTV_REMOTE_CONTROL=1`을 넣고 서버를 재시작한 뒤 새 QR로 다시 연결하세요. → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-선택-기본-꺼짐)
 - (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 앱에서 스위치를 켜세요. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
-- Claude Code 대화 기록을 다른 PC로 옮기려면 [ClaudeCodeChat.md](ClaudeCodeChat.md)를 참고하세요.
+- 휴대폰·웹(Claude 앱)에서 Claude Code 대화를 보려면 → [Remote Control](#휴대폰웹에서-claude-code-대화-보기-remote-control-추천) 대화 기록을 다른 PC로 옮기려면 → [ClaudeCodeChat.md](ClaudeCodeChat.md)
+- (선택) Claude 앱에 연결한 Fusion 360 MCP를 Claude Code에서 쓰려면 → [MCP 가져오기](#claude-앱의-mcp예-fusion-360를-claude-code로-가져오기-선택)
 
 > 개발 중에는 8~9번 대신 `npx evenhub qr`(플러그인 화면을 여는 QR)을 써도 됩니다. 10번 QR(서버 연결용)과는 다릅니다.
 
@@ -506,6 +507,75 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 |---|---|---|
 | `CTV_WHISPER_LANGUAGE` | 자동 감지 | 예: `ko` |
 | `CTV_WHISPER_PORT` | `8789` | 음성 서버 포트 |
+
+## 휴대폰·웹에서 Claude Code 대화 보기 (Remote Control, 추천)
+
+로컬 Claude Code 세션을 [claude.ai/code](https://claude.ai/code)와 Claude 앱(iOS/Android)에서 보고 이어서 지시할 수 있습니다. PC의 파일·MCP(예: Fusion 360)는 그대로 쓰입니다.
+
+**준비**: Claude Pro / Max / Team / Enterprise 계정으로 Claude Code에 로그인하세요. (API 키 로그인은 안 됩니다)
+
+**항상 켜두기 (한 번만)**
+
+1. 터미널에서 `claude`를 실행하세요.
+2. `/config`를 입력하세요.
+3. **Enable Remote Control for all sessions**를 켜세요.
+4. 이후 시작하는 모든 세션이 Claude 앱과 claude.ai/code에 자동으로 나타납니다.
+
+한 번만 켜려면 실행 중인 세션에서 `/remote-control`을 입력하거나, `claude --remote-control`로 시작하세요.
+
+- PC가 켜져 있고 `claude`가 실행 중이어야 합니다.
+- Remote Control을 켜기 전의 지난 대화는 앱에 나오지 않을 수 있습니다. [ClaudeCodeChat.md](ClaudeCodeChat.md)를 참고하세요.
+- 공식 안내: [Remote Control](https://code.claude.com/docs/en/remote-control)
+
+## Claude 앱의 MCP(예: Fusion 360)를 Claude Code로 가져오기 (선택)
+
+Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하는 방법입니다. 가져온 뒤에는 Claude Code가 Fusion 360을 똑같이 제어하고, 작업 진행은 이 앱(안경·휴대폰)과 Claude 앱(Remote Control)에서 보입니다.
+
+**먼저 확인하세요: 내 MCP는 어떤 방식인가요?**
+
+- Claude 앱 → 설정 → **개발자(Developer)** → **Edit Config**에 항목이 있다 → **방법 A** (설정 파일 방식)
+- Claude 앱 → 설정 → **커넥터(Connectors)**에 주소로 추가했다 → **방법 B** (원격 방식)
+
+설정 파일 위치: Windows `%APPDATA%\Claude\claude_desktop_config.json` · macOS `~/Library/Application Support/Claude/claude_desktop_config.json`
+
+### 방법 A: 설정 파일 방식
+
+1. 터미널에서 아래를 실행하세요.
+   ```
+   claude mcp add-from-claude-desktop --scope user
+   ```
+2. 목록에서 Fusion MCP를 고르고 Enter를 누르세요.
+3. 이 명령이 안 되면(Windows 등) 직접 추가하세요.
+   1. `claude_desktop_config.json`을 메모장으로 여세요.
+   2. `mcpServers` 아래 Fusion 항목의 `command`와 `args`를 확인하세요. 예:
+      ```json
+      "fusion": { "command": "python", "args": ["C:/tools/fusion-mcp/server.py"] }
+      ```
+   3. 같은 값으로 추가하세요.
+      ```
+      claude mcp add fusion --scope user -- python C:/tools/fusion-mcp/server.py
+      ```
+   - `env` 항목이 있으면 `-e 이름=값`을 이름 앞에 붙이세요. 예: `claude mcp add fusion --scope user -e KEY=값 -- python ...`
+
+### 방법 B: 원격(주소) 방식
+
+1. 커넥터에 넣었던 주소를 복사하세요.
+2. 실행하세요.
+   ```
+   claude mcp add --transport http fusion --scope user <주소>
+   ```
+3. 로그인이 필요하면 Claude Code에서 `/mcp` → fusion → **Authenticate**를 누르세요.
+
+### 확인
+
+1. Fusion 360을 켜고 MCP 애드인을 실행하세요. (Utilities → Scripts and Add-Ins)
+2. Claude Code에서 `/mcp`를 입력하세요. fusion이 **connected**면 끝입니다.
+3. "Fusion에서 50mm 정육면체 만들어줘"처럼 시켜 보세요.
+
+- `--scope user`: 모든 폴더에서 쓸 수 있게 등록합니다. 빼면 지금 폴더에서만 쓰입니다.
+- WSL의 Claude Code에서는 Windows의 Fusion에 연결되지 않을 수 있습니다. Windows에서 Claude Code를 실행하세요.
+- 제거: `claude mcp remove fusion`
+- 공식 안내: [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 
 ## 할 수 없는 것 (플랫폼 제약)
 

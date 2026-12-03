@@ -1,6 +1,6 @@
 # Claude Code 대화 기록 옮기기
 
-Claude Code 대화 기록은 자동 동기화되지 않습니다. 파일을 복사해서 옮기세요.
+Claude Code 대화를 휴대폰·웹에서 보는 방법은 [README → Remote Control](README.md#휴대폰웹에서-claude-code-대화-보기-remote-control-추천)을 보세요.
 
 ## 기록 위치
 
@@ -13,6 +13,8 @@ Claude Code 대화 기록은 자동 동기화되지 않습니다. 파일을 복�
 - `<프로젝트 폴더 이름>`은 Claude Code를 실행한 폴더 경로로 정해집니다. 예: `C:\work\fusion` → `C--work-fusion`
 
 ## 다른 PC로 옮기기
+
+대화 파일은 자동 동기화되지 않습니다. 복사해서 옮기세요.
 
 1. 기존 PC에서 `.claude\projects\<프로젝트 폴더 이름>` 폴더를 복사하세요.
 2. 새 PC의 같은 위치에 붙여넣으세요.
@@ -31,7 +33,7 @@ Claude Code 대화 기록은 자동 동기화되지 않습니다. 파일을 복�
 ## 안 되는 것
 
 - claude.ai 앱(웹·폰) 대화 목록으로 가져오기: 불가. 앱 기록과 Claude Code 기록은 별개입니다.
-- 자동 동기화: Claude Code 기본 기능에 없습니다.
+- 대화 파일 자동 동기화: 없습니다. (보기·지시는 Remote Control로 됩니다)
 
 ## 참고
 
