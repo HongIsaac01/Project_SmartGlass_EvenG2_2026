@@ -119,23 +119,33 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
         <h2 class="t5">중계 서버</h2>
         <p class="muted small server-url">${st.url ? esc(st.url) : '주소 없음 (.env 설정 후 다시 빌드)'}</p>
         ${st.notice ? `<p class="notice">${esc(st.notice)}</p>` : ''}
-        ${st.token && !st.editConn ? `
-        <button class="btn-weak" type="button" data-edit-conn>다시 연결하기</button>` : `
-        <button class="btn-weak" type="button" data-scan>QR로 연결</button>
-        <p class="divider">또는 직접 입력</p>
+        ${st.token ? `
+        <button class="btn-weak" type="button" data-disconnect>연결 해제</button>` : `
+        <button class="btn-primary" type="button" data-scan>QR로 연결</button>
+        <p class="muted small">PC에서 start를 실행하면 브라우저에 QR이 열려요. 그 QR을 찍으면 바로 연결돼요.</p>
+        <details><summary class="muted small">QR이 안 되면 직접 입력</summary>
         <form data-form>
           <label class="field"><span>보기 토큰</span>
-            <input name="token" type="password" required autocomplete="off" value="${esc(st.token)}" /></label>
+            <input name="token" type="password" required autocomplete="off" /></label>
           <label class="field"><span>제어 토큰 (선택)</span>
-            <input name="control" type="password" autocomplete="off" placeholder="지시·허용·음성 입력에 필요" value="${esc(st.control)}" /></label>
+            <input name="control" type="password" autocomplete="off" placeholder="지시·허용·음성 입력에 필요" /></label>
           <button class="btn-primary" type="submit">연결하기</button>
-          ${st.token ? '<button class="text-btn" type="button" data-edit-cancel>취소</button>' : ''}
-        </form>`}
+        </form></details>`}
       </section>
-      ${st.glasses === 'off' ? `
+      <section class="card switch-row">
+        <span><span class="t6 strong">G2 안경</span><br /><span class="muted small">${st.glasses === 'connected' ? '연결됨 · 안경에 세션 목록이 보여요' : st.glasses === 'off' ? 'Even 앱에서 G2를 연결하고 착용하세요' : '상태 확인 중…'}</span></span>
+        ${badge(st.glasses === 'connected' ? ['연결됨', 'green'] : st.glasses === 'off' ? ['연결 안 됨', 'grey'] : ['확인 중', 'blue'])}
+      </section>
+      ${st.token ? `
       <section class="card">
-        <h2 class="t5">안경을 연결하세요</h2>
-        <p class="muted small">Even 앱에서 G2 안경을 연결하고 착용하세요. 연결되면 안경에 세션 목록이 나타납니다.</p>
+        <h2 class="t5">사용 방법</h2>
+        <ol class="steps">
+          <li>PC에서 Claude Code로 작업하면 아래 세션 목록과 안경에 나타나요.</li>
+          <li>안경: 위·아래로 밀어 세션 고르기 → <b>탭</b>으로 열기 → <b>두 번 탭</b>으로 뒤로/종료</li>
+          <li>허용 요청: 안경 <b>탭 = 허용</b>, <b>두 번 탭 = 거부</b> (휴대폰 카드 버튼도 가능)</li>
+          <li>이어서 지시: 아래 <b>휴대폰·안경 지시 허용</b>을 켜고 세션을 열어 입력하세요.</li>
+          <li>음성: 세션을 연 상태에서 안경을 <b>길게 누르고 말한 뒤 떼세요</b>.</li>
+        </ol>
       </section>` : ''}
       ${approvalCards(st.approvals)}
       ${st.hasControl ? `
@@ -155,7 +165,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
           <span class="row-sub">${esc(s.lines.at(-1) ?? '')}</span></span>
           <span class="row-side">${badge(STATUS[s.status])}<span class="muted">${ago(s.updatedAt)}</span></span>
         </button></li>`).join('')}</ul>`
-      : `<p class="empty">아직 받은 작업이 없어요.<br />PC의 Claude Code에 hooks를 설정하면 여기에 나타나요.</p>`}
+      : `<p class="empty">아직 받은 작업이 없어요.<br />PC에서 Claude Code로 작업을 시작하면 여기에 나타나요.</p>`}
     </main>${sttGuide(st)}${helpSheet(st)}`
 
   root.querySelector<HTMLFormElement>('[data-form]')?.addEventListener('submit', e => {
@@ -175,8 +185,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
   root.querySelectorAll<HTMLElement>('[data-allow]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.allow!, true)))
   root.querySelectorAll<HTMLElement>('[data-deny]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.deny!, false)))
   root.querySelector('[data-scan]')?.addEventListener('click', () => vm.scan())
-  root.querySelector('[data-edit-conn]')?.addEventListener('click', () => vm.editConnection(true))
-  root.querySelector('[data-edit-cancel]')?.addEventListener('click', () => vm.editConnection(false))
+  root.querySelector('[data-disconnect]')?.addEventListener('click', () => vm.disconnect())
   root.querySelector('[data-back]')?.addEventListener('click', () => vm.select(null))
   root.querySelectorAll<HTMLElement>('[data-id]').forEach(el => el.addEventListener('click', () => vm.select(el.dataset.id!)))
 }

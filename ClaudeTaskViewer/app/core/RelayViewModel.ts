@@ -52,6 +52,13 @@ export class RelayViewModel extends Observable<RelayState> {
     })
   }
 
+  disconnect() {
+    this.conn?.close()
+    this.conn = null
+    this.storage.saveRelay('', '')
+    this.set({ token: '', control: '', conn: 'off', approvals: [], caps: { remote: false, stt: false }, notice: undefined })
+  }
+
   applyPairing(result: Pairing | 'cancel' | 'invalid') {
     if (result === 'cancel') return
     if (result === 'invalid') {

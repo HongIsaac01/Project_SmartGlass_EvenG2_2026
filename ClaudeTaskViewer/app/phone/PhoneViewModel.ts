@@ -15,7 +15,6 @@ export interface PhoneState extends RelayState {
   recording: boolean
   draft: string
   sending: boolean
-  editConn: boolean // token form shown again after "다시 연결하기"
   glasses: 'connected' | 'off' | 'unknown' // G2 link state from the Even app
   pendingForSelected: Approval[]
 }
@@ -27,10 +26,10 @@ export class PhoneViewModel extends Observable<PhoneState> {
   private scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>
   private recorder: Recorder
   private storage: Storage
-  private local = { help: false, sttEnabled: false, sttGuide: false, recording: false, draft: '', sending: false, editConn: false, glasses: 'unknown' as PhoneState['glasses'] }
+  private local = { help: false, sttEnabled: false, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' as PhoneState['glasses'] }
 
   constructor(relay: RelayViewModel, scanQr: () => Promise<Pairing | 'cancel' | 'invalid'>, recorder: Recorder, storage: Storage, sttEnabled: boolean) {
-    super(PhoneViewModel.derive(relay, null, { help: false, sttEnabled, sttGuide: false, recording: false, draft: '', sending: false, editConn: false, glasses: 'unknown' }))
+    super(PhoneViewModel.derive(relay, null, { help: false, sttEnabled, sttGuide: false, recording: false, draft: '', sending: false, glasses: 'unknown' }))
     this.relay = relay
     this.scanQr = scanQr
     this.recorder = recorder
@@ -60,9 +59,9 @@ export class PhoneViewModel extends Observable<PhoneState> {
     this.sync({ draft: '' })
   }
 
-  connect(token: string, control: string) { this.sync({ editConn: false }); this.relay.connect(token, control) }
+  connect(token: string, control: string) { this.relay.connect(token, control) }
 
-  editConnection(editConn: boolean) { this.sync({ editConn }) }
+  disconnect() { this.sync({ sttEnabled: false }); this.relay.disconnect() }
 
   setGlasses(glasses: PhoneState['glasses']) { this.sync({ glasses }) }
 

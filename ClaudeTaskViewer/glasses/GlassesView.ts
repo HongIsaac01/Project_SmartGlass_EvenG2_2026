@@ -81,7 +81,8 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
 
     const list = e.listEvent
     const text = e.textEvent
-    const type = list?.eventType ?? text?.eventType
+    // Lists may report double-tap only on sysEvent.
+    const type = list?.eventType ?? text?.eventType ?? (sys === OsEventTypeList.DOUBLE_CLICK_EVENT ? sys : null)
     const isClick = type === OsEventTypeList.CLICK_EVENT || (type === undefined && (list || text))
 
     const isDouble = type === OsEventTypeList.DOUBLE_CLICK_EVENT
