@@ -78,6 +78,8 @@ export class PhoneViewModel extends Observable<PhoneState> {
     this.sync({ sending: false, draft: ok ? '' : this.local.draft })
   }
 
+  openOnPc() { if (this.selectedId) this.relay.openOnPc(this.selectedId) }
+
   decide(id: string, allow: boolean) { this.relay.decide(id, allow) }
 
   // STT switch: turning it on first shows the setup guide unless the PC already has the model running.

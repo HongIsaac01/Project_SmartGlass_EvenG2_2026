@@ -82,6 +82,9 @@ export class RelayViewModel extends Observable<RelayState> {
   // New Claude session in the PC work folder (CTV_WORK_DIR).
   newSession(text: string): Promise<boolean> { return this.call('/new', { text }) }
 
+  // Open this session in a terminal window on the PC (shows up in claude.ai/code with Remote Control).
+  openOnPc(sessionId: string): Promise<boolean> { return this.call('/open', { sessionId }) }
+
   cancel(sessionId: string): Promise<boolean> { return this.call('/cancel', { sessionId }) }
 
   async decide(id: string, allow: boolean): Promise<boolean> {

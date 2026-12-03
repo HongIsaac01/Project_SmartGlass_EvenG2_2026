@@ -69,10 +69,13 @@ const sttGuide = (st: PhoneState) => !st.sttGuide ? '' : `
     <h2 class="t4">PC의 음성 인식 서버가 응답하지 않아요</h2>
     <p class="body">음성 인식은 내 PC에서 Whisper large-v3-turbo 모델로 처리해요. 기본 설치에는 들어 있지 않아서 한 번 추가 설치가 필요해요.</p>
     <ol class="steps">
-      <li>PC에서 <code>server/whisper/setup.sh</code> (Linux) 또는 <code>server\whisper\setup.bat</code> (Windows) 실행</li>
-      <li>모델 다운로드(약 1.6GB)가 끝나면 서버를 다시 시작</li>
-      <li>이 화면에서 다시 음성 입력을 켜기</li>
-    </ol>
+          <li>서버를 켜면 PC에 Claude Code 창이 하나 열리고, 세션이 목록과 안경에 나타나요.</li>
+          <li><b>왼쪽 다리</b>: 앞·뒤 스와이프로 세션 고르기 → <b>탭</b>으로 열기. 맨 위 <b>+ New session</b>을 열면 새 세션이에요. 세션 화면에서 <b>왼쪽 탭</b> = 목록.</li>
+          <li><b>오른쪽 다리</b>: 스와이프 = 대화 스크롤, <b>탭</b> = 녹음 시작 / 다시 탭 = 보내기, <b>두 번 탭</b> = 진행 중 작업 취소 (목록에서는 앱 종료)</li>
+          <li>허용 요청이 뜨면 스와이프로 <b>Allow / Deny</b>를 고르고 <b>탭</b>으로 확정해요 (녹음보다 선택이 먼저).</li>
+          <li>지시·새 세션은 PC에 <b>새 Claude Code 창</b>으로 열려요. Remote Control을 켜 두면 claude.ai/code에도 보여요.</li>
+          <li>지시·음성·취소는 아래 <b>휴대폰·안경 지시 허용</b>을 켜야 돼요.</li>
+        </ol>
     <p class="muted small"><b>이미 설치했다면:</b> 서버를 켠 직후엔 모델을 불러오느라 1분쯤 걸려요. 잠시 뒤 다시 켜보세요. 계속 이러면 PC의 <code>server/whisper.log</code>를 확인하세요.</p>
     <button class="btn-primary" data-guide-close>확인</button>
   </section>`
@@ -101,12 +104,14 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
       ${st.canControl ? `
       <section class="card composer">
         <label class="field"><span>Claude에게 이어서 지시하기</span>
-          <textarea data-draft rows="3" placeholder="예: 테스트 돌리고 실패하면 고쳐줘" ${selected.running || st.sending ? 'disabled' : ''}>${esc(st.draft)}</textarea></label>
+          <textarea data-draft rows="3" placeholder="예: 테스트 돌리고 실패하면 고쳐줘" ${(selected.status === 'working' || selected.status === 'waiting') || st.sending ? 'disabled' : ''}>${esc(st.draft)}</textarea></label>
         ${st.notice ? `<p class="notice">${esc(st.notice)}</p>` : ''}
         <div class="btn-pair">
           ${st.sttEnabled ? `<button class="${st.recording ? 'btn-danger' : 'btn-weak'}" data-mic>${st.recording ? '■ 듣는 중… 눌러서 끝내기' : '🎙 음성으로 입력'}</button>` : ''}
-          <button class="btn-primary" data-send ${selected.running || st.sending ? 'disabled' : ''}>${selected.running ? '실행 중…' : st.sending ? '보내는 중…' : '보내기'}</button>
+          <button class="btn-primary" data-send ${(selected.status === 'working' || selected.status === 'waiting') || st.sending ? 'disabled' : ''}>${(selected.status === 'working' || selected.status === 'waiting') ? '작업 중…' : st.sending ? '보내는 중…' : '보내기'}</button>
         </div>
+        <button class="btn-weak" type="button" data-open-pc>PC에서 이 세션 창 열기</button>
+        <p class="muted small">지시는 PC에 새 Claude Code 창으로 열려요. Remote Control을 켜 두면 claude.ai/code에도 보여요.</p>
       </section>` : `<p class="muted small hint">${st.hasControl ? '이어서 지시하려면 첫 화면에서 "휴대폰·안경 지시 허용"을 켜세요.' : '이어서 지시하려면 PC에서 새로 나온 QR로 다시 연결하세요.'}</p>`}
       <ol class="log">${selected.lines.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ol>
     </main>${sttGuide(st)}${helpSheet(st)}` : `
@@ -188,6 +193,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
   })
   const draft = root.querySelector<HTMLTextAreaElement>('[data-draft]')
   draft?.addEventListener('input', () => vm.setDraft(draft.value))
+  root.querySelector('[data-open-pc]')?.addEventListener('click', () => vm.openOnPc())
   root.querySelector('[data-send]')?.addEventListener('click', () => vm.send())
   root.querySelector('[data-mic]')?.addEventListener('click', () => vm.toggleRecording())
   root.querySelector('[data-help]')?.addEventListener('click', () => vm.showHelp(true))

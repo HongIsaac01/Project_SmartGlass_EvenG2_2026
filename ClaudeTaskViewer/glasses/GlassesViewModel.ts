@@ -23,7 +23,7 @@ export function approvalText(a: Approval, session: string | undefined, more: num
 // Newest line first, so the latest action is on top; swipe forward/back scrolls to older lines
 // (firmware scrolls overflowing text). Kept under the 1,000-char rebuild limit.
 export function detailText(s: Session, voice = ''): string {
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R hold: speak · swipe: scroll'}\n━━━━━━━━━━━━━━━━\n`
+  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R tap: speak · R double: cancel'}\n━━━━━━━━━━━━━━━━\n`
   const out: string[] = []
   let used = head.length
   for (let i = s.lines.length - 1; i >= 0; i--) {
@@ -38,7 +38,7 @@ const NEW_ROW = '+ New session'
 
 // Full screen while the right temple is held, so recording is unmistakable.
 export function recordingText(target: string): string {
-  return `●  REC  ●\n━━━━━━━━━━━━━━━━\n\nRecording...\nSpeak now, release to send.\n\nTo: ${target}`
+  return `●  REC  ●\n━━━━━━━━━━━━━━━━\n\nRecording...\nSpeak now.\nTap: stop and send · Double-tap: discard\n\nTo: ${target}`
 }
 
 // Glasses screen: maps temple gestures to actions; knows nothing about the SDK.
@@ -78,7 +78,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private sync() {
     if (this.overlay) return this.set({ text: this.overlay })
     if (this.view === 'new') {
-      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nHold the RIGHT temple, say the task,\nthen release. Claude starts it in the\nPC work folder (CTV_WORK_DIR).\n\nL tap: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
+      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nRight tap, say the task, tap again.\nClaude opens in a new window on the PC\n(work folder: CTV_WORK_DIR).\n\nL tap: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
     }
     if (!this.sessions.length) {
       return this.set({ text: `Claude Task Viewer\n\nNo sessions yet. Start Claude Code on the PC,\nor right tap here for a new session.\n\nRight double-tap: exit${this.voice ? `\n\n${this.voice}` : ''}` })
@@ -100,14 +100,22 @@ export class GlassesViewModel extends Observable<GlassesState> {
 
   // index: list row the firmware had highlighted (list taps only).
   input(g: Gesture, side: Side, index?: number) {
-    if (g === 'hold') return void (side !== 'L' && this.holdStart())
-    if (g === 'release') return void this.holdEnd()
-    if (this.view === 'new') return void ((g === 'double' || (g === 'tap' && side === 'L')) && this.openList())
+    if (g === 'hold' || g === 'release') return // tap toggles recording instead (long press stays free for the OS)
+    if (this.holding) { // recording: tap = stop and send, double-tap = discard
+      if (g === 'tap') void this.holdEnd()
+      else if (g === 'double') void this.discardRecording()
+      return
+    }
+    if (this.view === 'new') {
+      if (side === 'L' && (g === 'tap' || g === 'double')) return this.openList()
+      if (g === 'tap') void this.holdStart()
+      return
+    }
     if (!this.sessions.length) return void (g === 'double' ? this.exitApp() : g === 'tap' && this.openNew())
     const detail = this.view === 'detail' && !!this.selected
 
     if (g === 'double') {
-      if (side === 'L' || (side === undefined && detail)) return this.openList()
+      if (side === 'L') return this.openList()
       return detail ? this.cancelTask() : this.exitApp() // exitApp: system exit confirmation
     }
     if (!detail) { // list: swipe moves, tap opens
@@ -119,8 +127,8 @@ export class GlassesViewModel extends Observable<GlassesState> {
     }
     if (g === 'tap' && side === 'L') return this.openList() // left tap: back to the session list
     const a = this.pending
-    if (!a) return
-    // Any tap on the Allow/Deny list confirms the highlighted row (side reporting varies by firmware).
+    if (!a) return void (g === 'tap' && this.holdStart()) // right tap on the log: start recording
+    // Choices first: any tap on the Allow/Deny list confirms the highlighted row (side reporting varies by firmware).
     if (g === 'tap') void this.decide(a.id, (index ?? 0) === 0)
   }
 
@@ -150,16 +158,22 @@ export class GlassesViewModel extends Observable<GlassesState> {
     const s = this.selected
     if (!s) return
     if (!this.relay.canControl) return this.status('Cancel: remote control is off (see phone)', 4000)
-    if (!s.running) return this.status('Cancel: only tasks started from phone/glasses', 4000)
     this.status('■ Cancelling...')
-    this.status(await this.relay.cancel(s.id) ? '■ Task cancelled' : 'Cancel failed', 4000)
+    // The PC can only close windows it opened (phone/glasses instructions, new sessions, startup window).
+    this.status(await this.relay.cancel(s.id) ? '■ Cancelled: window closed' : 'Cancel: only windows opened from phone/glasses', 4000)
   }
 
-  // Right long press on a session: record from the glasses mics until release,
+  private async discardRecording() {
+    this.holding = false
+    await this.recorder.stop()
+    this.status('Recording discarded', 2000)
+  }
+
+  // Right tap on a session: record from the glasses mics until the next tap,
   // then speech-to-text on the PC and send the text to that session as an instruction.
   async holdStart() {
     if (this.holding) return
-    if (this.view === 'list') return this.status('Voice: open a session (or + New session) first', 3000)
+    if (this.view === 'list') return
     if (!this.relay.canControl) return this.status('Voice: remote control is off (see phone)', 4000)
     if (!this.relay.state.caps.stt) return this.status('Voice: speech-to-text not installed on PC', 4000)
     if (this.recorder.busy) return this.status('Voice: phone is recording', 3000)

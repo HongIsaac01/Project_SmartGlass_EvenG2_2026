@@ -5,9 +5,9 @@
 import http from 'node:http'
 import { spawn } from 'node:child_process'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { existsSync } from 'node:fs'
-import { basename } from 'node:path'
-import { homedir } from 'node:os'
+import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { basename, join } from 'node:path'
+import { homedir, tmpdir } from 'node:os'
 import { summarize } from './summarize.mjs'
 import { loadEnv, setEnv } from './env.mjs'
 import { startBridge } from './bridge.mjs'
@@ -35,7 +35,6 @@ const MAX_SESSIONS = 20 // glasses list holds 20 items
 const MAX_BODY = 1_000_000
 const MAX_AUDIO = 8_000_000 // ~4 min of 16 kHz s16le mono
 const MAX_PROMPT = 4000
-const RUN_TIMEOUT_MS = 30 * 60_000
 
 // shortcut: state lives in memory only, lost on relay restart; persist to disk if that matters.
 const sessions = new Map() // id -> { id, name, status, updatedAt, lines, running, cwd }
@@ -130,55 +129,61 @@ function applyHook(p) {
   return true
 }
 
-// Continues an existing session headlessly: `claude -p --resume <id>`, prompt on stdin.
-// fresh: start a new conversation under this id instead (new session, or one with no saved conversation).
-// Tool calls go through hook.mjs (CTV_REMOTE_RUN=1), which auto-allows safe tools and asks the glasses for the rest.
-function runPrompt(s, text, fresh = false) {
-  s.running = true
-  s.status = 'working'
-  addLine(s, '~ remote prompt sent')
-  pushSession(s)
+// Runs Claude Code in a visible terminal window on the PC (interactive, so Remote Control / claude.ai/code see it).
+// One window per session, owned by the relay: a new instruction closes our idle window and resumes in a fresh one.
+// CTV_REMOTE_RUN=1 sends its tool approvals to the phone/glasses.
+// shortcut: prompt text is put on a command line, so shell metacharacters are stripped; upgrade if a CLI stdin
+// option for interactive mode appears.
+const cleanPrompt = t => t.replace(/[\r\n]+/g, ' ').replace(/["%!^&|<>`$';]/g, '').trim()
 
-  const args = ['-p', fresh ? '--session-id' : '--resume', s.id, '--output-format', 'text']
-  const env = { ...process.env, CTV_REMOTE_RUN: '1', WSLENV: [process.env.WSLENV, 'CTV_REMOTE_RUN'].filter(Boolean).join(':') }
-  const child = VIA_WSL
-    ? spawn('wsl.exe', ['--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: ['pipe', 'ignore', 'pipe'] })
-    : spawn(CLAUDE_BIN, args, {
-      cwd: s.cwd,
-      env,
-      shell: process.platform === 'win32', // resolve claude.cmd; args are validated constants + session id
-      stdio: ['pipe', 'ignore', 'pipe'],
-    })
-  let err = ''
-  s.child = child
-  child.stderr.on('data', c => { err = (err + c).slice(-300) })
-  const timer = setTimeout(() => child.kill(), RUN_TIMEOUT_MS)
-  const finish = (ok, why) => {
-    clearTimeout(timer)
-    s.running = false
-    s.child = null
-    if (s.cancelled) { s.cancelled = false; s.status = 'done'; addLine(s, '■ cancelled from phone/glasses'); return pushSession(s) }
-    // Claude Code ended without saving a conversation (e.g. opened and closed): start one under the same id.
-    if (!ok && !fresh && /No conversation found/i.test(why)) {
-      addLine(s, '~ no saved conversation: starting a new one in this folder')
-      return runPrompt(s, text, true)
-    }
-    if (!ok) { s.status = 'done'; addLine(s, `! remote run failed: ${why}`.slice(0, 120)) }
-    pushSession(s)
-  }
-  child.on('error', e => finish(false, e.code === 'ENOENT' ? `${CLAUDE_BIN} not found` : e.message))
-  child.on('close', code => finish(code === 0, `exit ${code} ${err.trim().split('\n').at(-1) ?? ''}`))
-  child.stdin.end(text)
+// Has Claude Code saved a conversation for this id? (local install only; WSL installs live elsewhere)
+function hasTranscript(id) {
+  if (VIA_WSL) return true
+  const root = join(homedir(), '.claude', 'projects')
+  try { return readdirSync(root).some(d => existsSync(join(root, d, `${id}.jsonl`))) } catch { return false }
 }
 
-// Stops a remote run (whole process tree: claude.cmd runs via a shell on Windows) and denies its pending approvals.
-function cancelRun(s) {
+function openWindow(s, text = '') {
+  const prompt = cleanPrompt(text)
+  const args = [hasTranscript(s.id) ? '--resume' : '--session-id', s.id, ...(prompt ? [`"${prompt}"`] : [])]
+  const env = { ...process.env, CTV_REMOTE_RUN: '1', WSLENV: [process.env.WSLENV, 'CTV_REMOTE_RUN'].filter(Boolean).join(':') }
+  let child
+  if (process.platform === 'win32') {
+    // A script file avoids cmd quoting rules for the folder; detached gives the child its own console window.
+    const bat = join(tmpdir(), `ctv-${s.id}.cmd`)
+    const run = VIA_WSL ? `wsl.exe --cd "${s.cwd}" -- ${CLAUDE_BIN} ${args.join(' ')}` : `cd /d "${s.cwd}"\r\n${CLAUDE_BIN} ${args.join(' ')}`
+    writeFileSync(bat, `@echo off\r\ntitle Claude - ${s.name.replace(/[^\w .-]/g, '')}\r\n${run}\r\n`)
+    child = spawn('cmd.exe', ['/c', bat], { env, detached: true, stdio: 'ignore' })
+  } else if (process.env.WSL_DISTRO_NAME) {
+    child = spawn('cmd.exe', ['/c', 'start', '/wait', 'Claude', 'wsl.exe', '--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: 'ignore' })
+  } else {
+    child = spawn('x-terminal-emulator', ['-e', CLAUDE_BIN, ...args.map(a => a.replace(/^"|"$/g, ''))], { cwd: s.cwd, env, stdio: 'ignore' })
+  }
+  s.child = child
+  s.running = true
+  child.on('error', e => { s.child = null; s.running = false; addLine(s, `! could not open a terminal: ${e.message}`.slice(0, 120)); pushSession(s) })
+  child.on('close', () => { if (s.child === child) { s.child = null; s.running = false; pushSession(s) } })
+  addLine(s, prompt ? `~ opened on PC: ${prompt}`.slice(0, 120) : '~ opened on PC')
+  pushSession(s)
+}
+
+// Closes our window for this session (whole process tree) and denies its pending approvals.
+function closeWindow(s) {
   if (!s.child) return false
-  s.cancelled = true
-  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(s.child.pid), '/T', '/F'], { stdio: 'ignore' })
-  else s.child.kill()
+  const child = s.child
+  s.child = null
+  s.running = false
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' })
+  else child.kill()
   for (const a of [...approvals.values()]) if (a.sessionId === s.id) a.resolve('deny')
   return true
+}
+
+function newSession(text = '') {
+  const id = randomUUID()
+  const s = { id, name: `${basename(WORK_DIR) || 'session'} ${id.slice(0, 4)}`, status: 'idle', updatedAt: Date.now(), lines: [], cwd: WORK_DIR }
+  sessions.set(id, s)
+  openWindow(s, text)
 }
 
 function waitForApproval(req, info) {
@@ -250,7 +255,9 @@ http.createServer(async (req, res) => {
       const b = JSON.parse(await readBody(req, MAX_BODY))
       const s = sessions.get(b.sessionId)
       if (!s) return send(res, 404, { error: 'unknown session' })
-      return cancelRun(s) ? send(res, 200, { ok: true }) : send(res, 409, { error: 'no task started from phone/glasses is running' })
+      if (!closeWindow(s)) return send(res, 409, { error: 'only windows opened from phone/glasses can be cancelled' })
+      s.status = 'done'; addLine(s, '■ cancelled: window closed'); pushSession(s)
+      return send(res, 200, { ok: true })
     }
 
     if (route === 'POST /new') { // new session in the work folder
@@ -258,11 +265,17 @@ http.createServer(async (req, res) => {
       const text = str(b.text, MAX_PROMPT).trim()
       if (!text) return send(res, 400, { error: 'empty prompt' })
       if (!VIA_WSL && !existsSync(WORK_DIR)) return send(res, 409, { error: `work folder not found: ${WORK_DIR} (set CTV_WORK_DIR in server/.env)` })
-      const id = randomUUID()
-      const s = { id, name: `${basename(WORK_DIR) || 'session'} ${id.slice(0, 4)}`, status: 'idle', updatedAt: Date.now(), lines: [], cwd: WORK_DIR }
-      sessions.set(id, s)
-      runPrompt(s, text, true)
+      newSession(text)
       return send(res, 202, { ok: true })
+    }
+
+    if (route === 'POST /open') { // open a past session in a PC terminal window (no instruction)
+      const b = JSON.parse(await readBody(req, MAX_BODY))
+      const s = sessions.get(b.sessionId)
+      if (!s || !/^[\w-]{8,64}$/.test(s.id)) return send(res, 404, { error: 'unknown session' })
+      if (!s.cwd || (!VIA_WSL && !existsSync(s.cwd))) return send(res, 409, { error: 'session folder not found on this PC' })
+      if (!s.child) openWindow(s)
+      return send(res, 200, { ok: true })
     }
 
     if (route === 'POST /prompt') {
@@ -272,8 +285,9 @@ http.createServer(async (req, res) => {
       if (!s || !/^[\w-]{8,64}$/.test(s.id)) return send(res, 404, { error: 'unknown session' })
       if (!text) return send(res, 400, { error: 'empty prompt' })
       if (!s.cwd || (!VIA_WSL && !existsSync(s.cwd))) return send(res, 409, { error: 'session folder not found on this PC' })
-      if (s.running) return send(res, 409, { error: 'session is already running a remote prompt' })
-      runPrompt(s, text)
+      if (s.status === 'working' || s.status === 'waiting') return send(res, 409, { error: 'Claude is still working on this session' })
+      closeWindow(s) // our idle window: continue in a fresh one with the instruction
+      openWindow(s, text)
       return send(res, 202, { ok: true })
     }
 
@@ -307,6 +321,8 @@ http.createServer(async (req, res) => {
   send(res, 404, { error: 'not found' })
 }).listen(PORT, () => { // all interfaces: WSL hooks may reach a Windows relay via the host IP
   console.log(`relay on :${PORT} (remote control ${remoteOn ? 'ON' : 'off'})`)
+  // One Claude Code window at startup, so a session is ready for the phone/glasses (CTV_AUTO_CLAUDE=0 turns it off).
+  if (process.env.CTV_AUTO_CLAUDE !== '0' && (VIA_WSL || existsSync(WORK_DIR))) newSession()
   const { CTV_WORKER_URL: workerUrl, CTV_AGENT_SECRET: secret } = process.env
   if (!workerUrl || !secret) return console.log('cloud relay not set up — run: node worker/deploy.mjs')
   bridge = startBridge({ workerUrl, secret, viewToken: VIEW_TOKEN, controlToken: CONTROL_TOKEN, port: PORT, snapshot })
