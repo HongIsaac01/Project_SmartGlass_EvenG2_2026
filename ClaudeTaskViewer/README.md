@@ -111,6 +111,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 - 부팅 시 자동 실행하려면 `server/scripts/autostart install`을 실행하세요. → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
 - (선택) 휴대폰에서 지시하려면 `server/.env`에 `CTV_REMOTE_CONTROL=1`을 넣고 서버를 재시작한 뒤 새 QR로 다시 연결하세요. → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-선택-기본-꺼짐)
 - (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 앱에서 스위치를 켜세요. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
+- Claude Code 대화 기록을 다른 PC로 옮기려면 [ClaudeCodeChat.md](ClaudeCodeChat.md)를 참고하세요.
 
 > 개발 중에는 8~9번 대신 `npx evenhub qr`(플러그인 화면을 여는 QR)을 써도 됩니다. 10번 QR(서버 연결용)과는 다릅니다.
 

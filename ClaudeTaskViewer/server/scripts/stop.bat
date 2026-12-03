@@ -11,3 +11,4 @@ for /f "tokens=5" %%p in ('netstat -ano ^| findstr /R /C:":8789 .*LISTENING"') d
   taskkill /PID %%p /F >nul 2>nul && echo STT stopped.
 )
 endlocal
+pause
