@@ -101,7 +101,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 6. `npm run setup`을 실행하세요.
    - 앱 ID를 입력하세요. 예: `com.hong.claudetaskviewer` (영어 소문자, 다른 사람과 겹치지 않게)
    - Relay URL은 Enter를 누르세요. (A-2에서 저장된 값. 비어 있으면 A-2의 Relay URL을 붙여넣으세요.)
-7. `npx evenhub login`을 실행하세요. 처음 한 번은 앱 등록과 테스터 수락이 필요합니다. → [Beta 설치](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+7. `npx evenhub login` → `npm run register`를 실행하고, 메일로 온 테스터 초대를 수락하세요. (처음 한 번) → [Beta 설치](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
 8. `npm run beta`를 실행하세요.
 9. 휴대폰 Even 앱 → Me → Beta tester → **Install**을 누르세요.
 
@@ -387,10 +387,35 @@ evenhub qr --url "http://<PC의 IP>:5173"     # 나온 QR을 Even 앱으로 스�
 ### 평소 사용: 내 계정에 Beta로 설치 (최종 목표, 심사 없음)
 
 **처음 한 번**
-1. [hub.evenrealities.com](https://hub.evenrealities.com/login)에서 개발자 계정을 만들고, 휴대폰 Even 앱에서 Developer Mode를 켭니다 (Hardware → Enable Developer Mode).
-2. `npx evenhub login` (Even 개발자 계정으로 로그인)
-3. `npm run pack` 후 `npx evenhub create claude-task-viewer.ehpk` 로 앱을 등록합니다.
-4. 나를 테스터로 추가: `npx evenhub testers add <내 Even 계정 이메일>` → **초대 메일에서 수락** (상태가 Active여야 함).
+
+1. [hub.evenrealities.com](https://hub.evenrealities.com/login)에서 Even 앱 계정으로 로그인하세요. 휴대폰 Even 앱 → Hardware → **Enable Developer Mode**를 켜세요.
+2. `ClaudeTaskViewer` 폴더에서 터미널을 열고 실행하세요.
+   ```
+   npx evenhub login
+   ```
+   브라우저가 열리면 로그인하세요.
+3. 실행하세요.
+   ```
+   npm run register
+   ```
+   - 앱 ID / Relay URL이 비어 있으면 먼저 물어봅니다. (`npm run setup`과 같음)
+   - **Even 계정 이메일**을 물어보면 입력하세요. 나를 Beta 테스터로 추가합니다.
+   - 빌드 → 패키징 → 앱 등록(이름 `Claude Task Viewer`) → 테스터 추가까지 자동입니다. 복붙할 값은 없습니다.
+4. 메일함에서 Even 테스터 **초대 메일 → 수락**을 누르세요. (상태가 Active여야 설치됩니다)
+
+<details><summary>직접 명령으로 하려면</summary>
+
+`<내 앱 ID>`는 `ClaudeTaskViewer/.env`의 `CTV_PACKAGE_ID=` 뒤의 값을 복사해 넣으세요.
+
+```
+npm run pack
+npx evenhub create claude-task-viewer.ehpk --package-id <내 앱 ID> --name "Claude Task Viewer" --tagline "Watch and steer Claude Code"
+npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
+```
+
+- `--name`(20자 이하), `--tagline`(50자 이하)은 필수입니다.
+- `--package-id`를 빼면 공용 템플릿 `app.json`의 `com.example...`로 처리됩니다. 꼭 넣으세요.
+</details>
 
 **설치 / 업데이트 (매번)**
 ```bash
@@ -399,7 +424,7 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 휴대폰: Even 앱 → Me → **Beta tester** → Install. 이후 **안경 메뉴에서 바로 실행**되고 폰을 잠가도 유지됩니다.
 
 - 다음 업데이트 전에는 `app.json`의 `version`을 올리세요 (같은 버전은 다시 올릴 수 없습니다). 앱 하나당 Beta 자리는 하나라 새 버전이 기존 것을 대체합니다.
-- "test version expired"가 뜨면 ① Beta로 승격됐는지(`evenhub ls <package_id>`의 CHANNEL이 beta) ② 테스터가 Active인지 둘 다 확인하세요.
+- "test version expired"가 뜨면 ① Beta로 승격됐는지(`npx evenhub ls <내 앱 ID>`의 CHANNEL이 beta) ② 테스터가 Active인지 둘 다 확인하세요.
 - `.env`의 앱 ID나 주소가 비어 있거나 템플릿 값 그대로면 `npm run beta`가 멈추고 알려줍니다.
 - 만든 `.ehpk`에는 **내 주소**가 들어 있으니 다른 사람에게 주지 마세요. 다른 사람은 이 저장소를 받아 자기 값으로 직접 만듭니다.
 

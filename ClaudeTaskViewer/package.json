@@ -15,9 +15,10 @@
     "postinstall": "npm --prefix server install --omit=dev --no-audit --no-fund",
     "release:server": "node server/release.mjs",
     "manifest": "node tools/manifest.mjs",
-    "pack": "node tools/manifest.mjs && npm run build && evenhub pack app.local.json dist -o claude-task-viewer.ehpk",
+    "pack": "node tools/manifest.mjs && npm run build && npx evenhub pack app.local.json dist -o claude-task-viewer.ehpk",
     "beta": "node tools/beta.mjs",
-    "setup": "node tools/setup.mjs"
+    "setup": "node tools/setup.mjs",
+    "register": "node tools/register.mjs"
   },
   "devDependencies": {
     "@evenrealities/evenhub-cli": "^0.2.0",
