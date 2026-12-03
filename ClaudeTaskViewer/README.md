@@ -31,15 +31,23 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 ### 1. 미리 준비할 것
 
-| 무엇 | 어디서 | 왜 필요해요 |
+**필수** (위에서부터 순서대로)
+
+| # | 무엇 | 어디서 | 왜 필요해요 |
+|---|---|---|---|
+| 1 | **Claude Code** | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) | 이 앱이 보여주는 대상 (이미 쓰고 있다면 통과) |
+| 2 | **이 저장소 파일** | 이 GitHub 페이지 위쪽 초록색 **Code → Download ZIP** → 압축 풀기 | 설치 스크립트와 플러그인이 들어 있음. Git 필요 없음 |
+| 3 | **Cloudflare 계정** (무료) | [가입하기](https://dash.cloudflare.com/sign-up) | PC와 휴대폰을 이어주는 중계소. 결제 정보·도메인 필요 없음 |
+| 4 | **Even 개발자 계정** | [hub.evenrealities.com](https://hub.evenrealities.com/login) | 플러그인을 내 계정에 올리기 위해 (Even 앱 계정으로 로그인) |
+| 5 | **Even 앱 Developer Mode** | 휴대폰 Even 앱 → Hardware → **Enable Developer Mode** | 개인 플러그인 설치 허용 |
+
+**선택** (없어도 됨)
+
+| 무엇 | 어디서 | 언제 |
 |---|---|---|
-| **Claude Code** | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) | 이 앱이 보여주는 대상 (이미 쓰고 있다면 통과) |
-| **Cloudflare 계정** (무료) | [가입하기](https://dash.cloudflare.com/sign-up) | PC와 휴대폰을 이어주는 중계소. 결제 정보·도메인 필요 없음 |
-| **Even 개발자 계정** | [hub.evenrealities.com](https://hub.evenrealities.com/login) | 플러그인을 내 휴대폰에 올리기 위해 (Even 앱 계정으로 로그인) |
-| **Even 앱** (휴대폰) | 앱스토어 / 플레이스토어에서 "Even Realities" | 안경 연결. 앱에서 Hardware → **Enable Developer Mode** 켜기 |
-| **이 저장소 파일** | 이 GitHub 페이지 위쪽 초록색 **Code → Download ZIP** → 압축 풀기 | Git 설치 필요 없음 |
-| Node.js 22+ | [nodejs.org](https://nodejs.org/en/download) (LTS) | **안 깔아도 됩니다.** 설치 스크립트가 없으면 자동 설치, 있으면 건너뜀 |
-| VS Code (선택) | [code.visualstudio.com](https://code.visualstudio.com/) | 명령어 입력 창(터미널)을 편하게 쓰고 싶을 때만 |
+| Node.js 22+ | [nodejs.org](https://nodejs.org/en/download) (LTS) | 직접 깔 필요 없음. 설치 스크립트가 없으면 자동 설치, 있으면 건너뜀 |
+| VS Code | [code.visualstudio.com](https://code.visualstudio.com/) | 명령어 입력 창(터미널)을 편하게 쓰고 싶을 때 |
+| Python 3.9+ | [python.org](https://www.python.org/downloads/) | 음성 입력(Whisper)을 쓸 때만 |
 
 ### 2. 명령어 입력하는 곳(터미널) 여는 법
 
