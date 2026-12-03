@@ -79,6 +79,8 @@ export class RelayViewModel extends Observable<RelayState> {
     return this.call('/remote', { on })
   }
 
+  cancel(sessionId: string): Promise<boolean> { return this.call('/cancel', { sessionId }) }
+
   async decide(id: string, allow: boolean): Promise<boolean> {
     // Optimistic: hide it now; the relay broadcasts the real list right after.
     this.set({ approvals: this.state.approvals.filter(a => a.id !== id) })

@@ -10,6 +10,7 @@ where node >nul 2>nul || for /f "delims=" %%p in ('powershell -NoProfile -Comman
 where node >nul 2>nul || (echo Node.js not found. Run scripts\install.bat first. & goto fail)
 if not exist node_modules call npm install --omit=dev --no-audit --no-fund
 if not exist .env node relay\token.mjs >nul
+node relay\hooks-install.mjs --if-missing
 
 netstat -ano | findstr /R /C:":%PORT% .*LISTENING" >nul
 if %errorlevel%==0 (

@@ -223,7 +223,10 @@ npm run relay
 
 ## 3단계: Claude Code hooks 연결
 
-**자동으로 됩니다.** `install`을 실행하면 Claude Code 설정(`~/.claude/settings.json`)에 hook이 추가됩니다.
+**자동으로 됩니다.** `install`과 `start`가 Claude Code 설정(`~/.claude/settings.json`)에 hook을 추가합니다. `start`는 hook이 없을 때만 추가합니다.
+
+- hook이 추가된 뒤에는 **열려 있던 Claude Code를 껐다 켜세요.** 그래야 세션이 휴대폰·안경에 나타납니다.
+- 안경에 "Waiting for Claude Code"만 보이면 `server` 폴더에서 `npm run hooks`를 실행하고 Claude Code를 다시 켜세요.
 
 - 파일이 없으면 새로 만듭니다. 기존 설정과 다른 hook은 그대로 둡니다.
 - 경로는 지금 폴더 위치로 자동으로 채워집니다. 직접 복붙하지 않아도 됩니다.

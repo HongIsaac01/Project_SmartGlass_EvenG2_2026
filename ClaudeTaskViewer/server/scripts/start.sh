@@ -8,6 +8,7 @@ PID_FILE=.relay.pid
 
 [ -d node_modules ] || npm install --omit=dev --no-audit --no-fund   # first run: QR dependency
 [ -f .env ] || node relay/token.mjs >/dev/null   # first run: create token
+node relay/hooks-install.mjs --if-missing || true   # Claude Code hooks (once)
 
 if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE")" 2>/dev/null; then
   echo "Relay already running (pid $(cat "$PID_FILE"))."

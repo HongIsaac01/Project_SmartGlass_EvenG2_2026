@@ -58,7 +58,11 @@ async function pick(list) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const remove = process.argv.includes('--remove')
-  const { dir, hook } = await pick(candidates())
+  const list = candidates()
+  // --if-missing (start scripts): skip when any Claude Code config already points at this folder's hook.
+  const has = c => { try { return readFileSync(join(c.dir, 'settings.json'), 'utf8').includes(c.hook) } catch { return false } }
+  if (process.argv.includes('--if-missing') && list.some(has)) process.exit(0)
+  const { dir, hook } = await pick(list)
   const file = join(dir, 'settings.json')
   const template = JSON.parse(readFileSync(new URL('claude-settings.example.json', import.meta.url), 'utf8'))
   let settings = {}

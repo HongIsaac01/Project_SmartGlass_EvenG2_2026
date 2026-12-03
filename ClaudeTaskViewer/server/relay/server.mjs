@@ -146,17 +146,30 @@ function runPrompt(s, text) {
       stdio: ['pipe', 'ignore', 'pipe'],
     })
   let err = ''
+  s.child = child
   child.stderr.on('data', c => { err = (err + c).slice(-300) })
   const timer = setTimeout(() => child.kill(), RUN_TIMEOUT_MS)
   const finish = (ok, why) => {
     clearTimeout(timer)
     s.running = false
+    s.child = null
+    if (s.cancelled) { s.cancelled = false; s.status = 'done'; addLine(s, '■ cancelled from phone/glasses'); return pushSession(s) }
     if (!ok) { s.status = 'done'; addLine(s, `! remote run failed: ${why}`.slice(0, 120)) }
     pushSession(s)
   }
   child.on('error', e => finish(false, e.code === 'ENOENT' ? `${CLAUDE_BIN} not found` : e.message))
   child.on('close', code => finish(code === 0, `exit ${code} ${err.trim().split('\n').at(-1) ?? ''}`))
   child.stdin.end(text)
+}
+
+// Stops a remote run (whole process tree: claude.cmd runs via a shell on Windows) and denies its pending approvals.
+function cancelRun(s) {
+  if (!s.child) return false
+  s.cancelled = true
+  if (process.platform === 'win32') spawn('taskkill', ['/pid', String(s.child.pid), '/T', '/F'], { stdio: 'ignore' })
+  else s.child.kill()
+  for (const a of [...approvals.values()]) if (a.sessionId === s.id) a.resolve('deny')
+  return true
 }
 
 function waitForApproval(req, info) {
@@ -223,6 +236,13 @@ http.createServer(async (req, res) => {
     }
 
     if (!remoteOn) return send(res, 403, { error: '앱에서 "휴대폰·안경 지시 허용"을 켜세요' })
+
+    if (route === 'POST /cancel') {
+      const b = JSON.parse(await readBody(req, MAX_BODY))
+      const s = sessions.get(b.sessionId)
+      if (!s) return send(res, 404, { error: 'unknown session' })
+      return cancelRun(s) ? send(res, 200, { ok: true }) : send(res, 409, { error: 'no task started from phone/glasses is running' })
+    }
 
     if (route === 'POST /prompt') {
       const b = JSON.parse(await readBody(req, MAX_BODY))
