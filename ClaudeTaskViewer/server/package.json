@@ -1,7 +1,7 @@
 {
   "name": "claude-task-viewer-server",
   "private": true,
-  "version": "0.4.6",
+  "version": "0.4.7",
   "description": "PC side of Claude Task Viewer: local relay, Claude Code hook, cloud relay (Cloudflare Worker), optional local Whisper.",
   "type": "module",
   "engines": {
