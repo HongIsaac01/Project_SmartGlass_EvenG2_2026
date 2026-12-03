@@ -60,8 +60,29 @@ async function approve(p) {
   decide(decision === 'allow' ? 'allow' : 'deny', decision === 'allow' ? 'Approved on glasses' : 'Denied (or no answer) on glasses')
 }
 
+// Claude's last reply text, for the Stop line on the glasses. Newer Claude Code sends it as
+// last_assistant_message; otherwise read the newest assistant text from the transcript (JSONL).
+function withReply(raw) {
+  let p
+  try { p = JSON.parse(raw) } catch { return raw }
+  if (p.hook_event_name !== 'Stop') return raw
+  if (p.last_assistant_message) return JSON.stringify({ ...p, last_assistant_message: String(p.last_assistant_message).slice(0, 1000) })
+  if (!p.transcript_path) return raw
+  try {
+    const lines = readFileSync(p.transcript_path, 'utf8').trimEnd().split('\n')
+    for (let i = lines.length - 1; i >= 0 && i >= lines.length - 200; i--) {
+      const m = JSON.parse(lines[i])
+      if (m.type !== 'assistant') continue
+      const c = m.message?.content
+      const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x.type === 'text').map(x => x.text).join(' ') : ''
+      if (text.trim()) return JSON.stringify({ ...p, last_assistant_message: text.slice(0, 1000) })
+    }
+  } catch {}
+  return raw
+}
+
 process.stdin.on('end', async () => {
-  if (token) await post('/hook', token, body, 1000)
+  if (token) await post('/hook', token, withReply(body), 1000)
   if (process.env.CTV_REMOTE_RUN !== '1') return
   let p
   try { p = JSON.parse(body) } catch { return decide('deny', 'Unreadable hook input') }

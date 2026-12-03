@@ -3,9 +3,9 @@
 
 const MAX = 80
 
-function clip(s) {
+function clip(s, max = MAX) {
   const flat = String(s ?? '').replace(/\s+/g, ' ').trim()
-  return flat.length > MAX ? flat.slice(0, MAX - 1) + '…' : flat
+  return flat.length > max ? flat.slice(0, max - 1) + '…' : flat
 }
 
 function toolDetail(input = {}) {
@@ -21,7 +21,7 @@ export function summarize(p) {
       return { status: 'working', line: d ? `* ${p.tool_name}: ${d}` : `* ${p.tool_name}` }
     }
     case 'Notification': return { status: 'waiting', line: `! ${clip(p.message)}` }
-    case 'Stop': return { status: 'done', line: 'Done' }
+    case 'Stop': return { status: 'done', line: p.last_assistant_message ? `◀ ${clip(p.last_assistant_message, 240)}` : 'Done' }
     case 'SessionEnd': return { status: 'ended', line: 'Session ended' }
     default: return { status: null, line: clip(p.hook_event_name ?? 'event') }
   }

@@ -6,9 +6,9 @@ import type { Recorder } from '../app/core/recorder'
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
 // Shown on each list row next to the icon, so no separate legend is needed.
 const LABEL: Record<Status, string> = { idle: 'idle', working: 'working', waiting: 'needs you', done: 'done', ended: 'closed' }
-const LIST_ROWS = 4 // rows visible in the 168 px list: the firmware only moves the highlight over visible rows
+const LIST_ROWS = 4 // rows visible in the 144 px list: the firmware only moves the highlight over visible rows
 const ROW_CHARS = 60 // list item limit is 64
-const TEXT_LINES = 4 // lines that fit the text area (576 x 120)
+const TEXT_LINES = 5 // lines that fit the text area (576 x 144)
 const LINE_WIDTH = 46 // ~ASCII chars per line; wide (Korean) chars count double
 
 export type Side = 'L' | 'R' | undefined // undefined: firmware did not say which temple
@@ -44,7 +44,8 @@ const DETAIL_ROW = ['R tap: speak · R hold: cancel · L tap: list · swipe: scr
 
 // back: how many lines up from the newest (0 = latest at the bottom).
 export function detailScreen(s: Session, note = '', back = 0): GlassesState {
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${back ? `  ▲ ${back} up` : ''}${note ? `\n${note}` : ''}\n━━━━━━━━━━━━━━━━`
+  // No separator line: every line goes to the log.
+  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${back ? `  ▲ ${back} up` : ''}${note ? `  ${note}` : ''}`
   const log = tail(s.lines.slice(0, s.lines.length - back), TEXT_LINES - head.split('\n').length)
   return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: DETAIL_ROW }
 }

@@ -39,12 +39,12 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
   const page = (header: string, items: string[]) => ({
     containerTotalNum: 2,
     textObject: [new TextContainerProperty({
-      xPosition: 0, yPosition: 0, width: 576, height: 120,
-      borderWidth: 0, paddingLength: 4,
+      xPosition: 0, yPosition: 0, width: 576, height: 144,
+      borderWidth: 0, paddingLength: 2,
       containerID: 1, containerName: 'header', content: header, isEventCapture: 0,
     })],
     listObject: [new ListContainerProperty({
-      xPosition: 0, yPosition: 120, width: 576, height: 168,
+      xPosition: 0, yPosition: 144, width: 576, height: 144,
       borderWidth: 0, paddingLength: 4,
       containerID: 2, containerName: 'rows', isEventCapture: 1,
       itemContainer: new ListItemContainerProperty({ itemCount: items.length, itemWidth: 560, isItemSelectBorderEn: 1, itemName: items }),
