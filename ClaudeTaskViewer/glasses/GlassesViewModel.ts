@@ -4,49 +4,49 @@ import type { RelayViewModel } from '../app/core/RelayViewModel'
 import type { Recorder } from '../app/core/recorder'
 
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
-const DETAIL_BYTES = 1800 // textContainerUpgrade limit is 2,000; counted in UTF-8 bytes to be safe with Korean
 const MAX_ITEMS = 20 // list container limit
-const ITEM_CHARS = 64
+const ROW_CHARS = 60 // list item limit is 64
 
 export type Side = 'L' | 'R' | undefined // undefined: firmware did not say which temple
 export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'hold' | 'release'
 
-// items set = session list page (native list: firmware moves the highlight on swipe); text is then its header.
-export interface GlassesState { text: string; items?: string[]; tall?: boolean } // tall: big header (approval), short list
+// Every screen has the same layout: a 2-line header + a native list (the only input target).
+// The page structure never changes, so the glasses can't keep a stale container from another screen,
+// and the firmware itself moves the highlight on swipe and reports the row on tap.
+export interface GlassesState { text: string; items: string[] }
 
-// Approval inside a session: swipe forward/back picks Allow/Deny, right tap confirms.
-export function approvalText(a: Approval, session: string | undefined, more: number): string {
-  const body = a.summary.length > 200 ? a.summary.slice(0, 199) + '…' : a.summary
-  return `! Allow ${a.tool}?${more ? `  (+${more})` : ''}  ${session ?? ''}\n━━━━━━━━━━━━━━━━\n${body}`
+// Splits text into list rows (newest line first for logs).
+export function rows(lines: string[]): string[] {
+  const out: string[] = []
+  for (const line of lines) {
+    for (let i = 0; i < Math.max(line.length, 1) && out.length < MAX_ITEMS; i += ROW_CHARS) out.push(line.slice(i, i + ROW_CHARS) || ' ')
+    if (out.length >= MAX_ITEMS) break
+  }
+  return out
 }
 
-// Newest line first, so the latest action is on top; swipe forward/back scrolls to older lines
-// (firmware scrolls overflowing text). Kept under the 1,000-char rebuild limit.
-export function detailText(s: Session, voice = ''): string {
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R tap: speak · R double: cancel'}\n━━━━━━━━━━━━━━━━\n`
-  const out: string[] = []
-  const bytes = (t: string) => new TextEncoder().encode(t).length
-  let used = bytes(head)
-  for (let i = s.lines.length - 1; i >= 0; i--) {
-    used += bytes(s.lines[i]) + 1
-    if (used > DETAIL_BYTES) break
-    out.push(s.lines[i])
+export const ALLOW_ROW = 0
+export function approvalScreen(a: Approval, session: string | undefined, more: number): GlassesState {
+  return {
+    text: `! Allow ${a.tool}?${more ? ` (+${more})` : ''}  ${session ?? ''}\nSwipe: choose · Tap: confirm`,
+    items: ['✓ Allow', '✕ Deny', ...rows([a.summary])].slice(0, MAX_ITEMS),
   }
-  return head + out.join('\n')
+}
+
+export function detailScreen(s: Session, voice = '', debug = ''): GlassesState {
+  return {
+    text: `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R tap: speak · R double: cancel'}${debug ? ` [${debug}]` : ''}`,
+    items: s.lines.length ? rows(s.lines.slice().reverse()) : ['(no messages yet)'],
+  }
 }
 
 const NEW_ROW = '+ New session'
-
-// Full screen while the right temple is held, so recording is unmistakable.
-export function recordingText(target: string): string {
-  return `●  REC  ●\n━━━━━━━━━━━━━━━━\n\nRecording...\nSpeak now.\nTap: stop and send · Double-tap: discard\n\nTo: ${target}`
-}
 
 // Glasses screen: maps temple gestures to actions; knows nothing about the SDK.
 // Left temple = navigation (list), right temple = acting on the open session.
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' | 'new' = 'list'
-  private overlay = '' // full-screen recording / transcribing page
+  private overlay: GlassesState | null = null // recording / transcribing screen
   private cursor = 0
   private selectedId: string | null = null
   private sessions: Session[] = []
@@ -57,9 +57,12 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private voice = '' // status line (recording / sending / result / hints)
   private voiceTimer = 0
   private holding = false
+  private debug = '' // last raw input, for diagnosing temple mapping on real hardware
+
+  setDebug(d: string) { this.debug = d } // shown on the next render
 
   constructor(relay: RelayViewModel, exitApp: () => void, recorder: Recorder) {
-    super({ text: '' })
+    super({ text: '', items: [' '] })
     this.exitApp = exitApp
     this.recorder = recorder
     this.relay = relay
@@ -77,26 +80,23 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private get pending() { return this.approvals.find(a => a.sessionId === this.selectedId) ?? this.approvals[0] }
 
   private sync() {
-    if (this.overlay) return this.set({ text: this.overlay })
+    if (this.overlay) return this.set(this.overlay)
+    const note = this.voice
     if (this.view === 'new') {
-      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nRight tap, say the task, tap again.\nClaude opens in a new window on the PC\n(work folder: CTV_WORK_DIR).\n\nL tap: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
+      return this.set({ text: `+ NEW SESSION\n${note || 'R tap: speak the task · L tap: back'}`, items: ['● Tap, say the task, tap again', 'Claude opens in a new window on the PC'] })
     }
     if (!this.sessions.length) {
-      return this.set({ text: `Claude Task Viewer\n\nNo sessions yet. Start Claude Code on the PC,\nor right tap here for a new session.\n\nRight double-tap: exit${this.voice ? `\n\n${this.voice}` : ''}` })
+      return this.set({ text: `Claude Task Viewer\n${note || 'R double-tap: exit'}`, items: [NEW_ROW, 'No sessions yet (start Claude Code on the PC)'] })
     }
     const s = this.selected
     if (this.view === 'detail' && s) {
       const a = this.pending
-      if (a) {
-        const name = this.sessions.find(x => x.id === a.sessionId)?.name
-        // Native list: firmware moves the highlight on swipe, tap reports the row.
-        return this.set({ text: approvalText(a, name, this.approvals.length - 1), items: ['Allow', 'Deny'], tall: true })
-      }
-      return this.set({ text: detailText(s, this.voice) })
+      if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
+      return this.set(detailScreen(s, note, this.debug))
     }
     this.view = 'list'
     const waiting = this.approvals.length ? `! ${this.approvals.length} approval waiting - open a session` : ''
-    this.set({ text: this.voice || waiting || `Claude sessions (${this.sessions.length})`, items: [NEW_ROW, ...this.sessions.slice(0, MAX_ITEMS - 1).map(x => `${ICON[x.status]} ${x.name}`.slice(0, ITEM_CHARS))] })
+    this.set({ text: `Claude sessions (${this.sessions.length})\n${note || waiting || 'Swipe: move · L tap: open'}`, items: [NEW_ROW, ...this.sessions.slice(0, MAX_ITEMS - 1).map(x => `${ICON[x.status]} ${x.name}`.slice(0, ROW_CHARS))] })
   }
 
   // index: list row the firmware had highlighted (list taps only).
@@ -112,7 +112,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
       if (g === 'tap') void this.holdStart()
       return
     }
-    if (!this.sessions.length) return void (g === 'double' ? this.exitApp() : g === 'tap' && this.openNew())
+    if (!this.sessions.length) return void (g === 'double' ? this.exitApp() : g === 'tap' && index === 0 && this.openNew())
     const detail = this.view === 'detail' && !!this.selected
 
     if (g === 'double') {
@@ -126,11 +126,12 @@ export class GlassesViewModel extends Observable<GlassesState> {
       else return this.open(index !== undefined ? index - 1 : this.cursor)
       return this.sync()
     }
-    if (g === 'tap' && side === 'L') return this.openList() // left tap: back to the session list
     const a = this.pending
-    if (!a) return void (g === 'tap' && this.holdStart()) // right tap on the log: start recording
-    // Choices first: any tap on the Allow/Deny list confirms the highlighted row (side reporting varies by firmware).
-    if (g === 'tap') void this.decide(a.id, (index ?? 0) === 0)
+    if (a) { // choices first: any tap confirms the highlighted Allow/Deny row
+      if (g === 'tap' && (index ?? ALLOW_ROW) <= 1) void this.decide(a.id, (index ?? ALLOW_ROW) === ALLOW_ROW)
+      return
+    }
+    if (g === 'tap') return side === 'L' ? this.openList() : void this.holdStart() // left: list, right: record
   }
 
   private async decide(id: string, allow: boolean) {
@@ -182,7 +183,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     const ok = await this.recorder.start('glasses').catch(() => false)
     if (!ok) { this.holding = false; return this.status('Voice: microphone failed', 3000) }
     this.status('')
-    this.overlay = recordingText(this.view === 'new' ? 'NEW session' : this.selected?.name ?? 'session')
+    this.overlay = { text: `● REC  Speak now\nTo: ${this.view === 'new' ? 'NEW session' : this.selected?.name ?? 'session'}`, items: ['■ Tap: stop and send', '✕ Double-tap: discard'] }
     this.sync()
   }
 
@@ -190,7 +191,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (!this.holding) return
     this.holding = false
     const sessionId = this.view === 'new' ? null : this.selectedId
-    this.overlay = '■  Recording stopped\n━━━━━━━━━━━━━━━━\n\nTranscribing...'
+    this.overlay = { text: '■ Recording stopped\nTranscribing...', items: ['… please wait'] }
     this.sync()
     const pcm = await this.recorder.stop()
     if (pcm.length < 16000) return this.status('Voice: too short, hold longer', 3000) // < 0.5 s
@@ -203,7 +204,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   }
 
   private status(text: string, clearAfterMs = 0) {
-    this.overlay = ''
+    this.overlay = null
     clearTimeout(this.voiceTimer)
     this.voice = text
     if (clearAfterMs) this.voiceTimer = setTimeout(() => { this.voice = ''; this.sync() }, clearAfterMs)

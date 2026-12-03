@@ -145,20 +145,21 @@ function hasTranscript(id) {
 
 function openWindow(s, text = '') {
   const prompt = cleanPrompt(text)
-  const args = [hasTranscript(s.id) ? '--resume' : '--session-id', s.id, ...(prompt ? [`"${prompt}"`] : [])]
+  const args = [hasTranscript(s.id) ? '--resume' : '--session-id', s.id, ...(prompt ? [prompt] : [])]
   const env = { ...process.env, CTV_REMOTE_RUN: '1', WSLENV: [process.env.WSLENV, 'CTV_REMOTE_RUN'].filter(Boolean).join(':') }
   let child
   if (process.platform === 'win32') {
-    // A script file avoids cmd quoting rules for the folder; detached gives the child its own console window.
-    const bat = join(tmpdir(), `ctv-${s.id}.cmd`)
-    const run = VIA_WSL ? `wsl.exe --cd "${s.cwd}" -- ${CLAUDE_BIN} ${args.join(' ')}` : `cd /d "${s.cwd}"\r\n${CLAUDE_BIN} ${args.join(' ')}`
-    // chcp 65001: read this UTF-8 file (Korean prompts) as UTF-8, not the console's CP949.
-    writeFileSync(bat, `@echo off\r\nchcp 65001 >nul\r\ntitle Claude - ${s.name.replace(/[^\w .-]/g, '')}\r\n${run}\r\n`)
-    child = spawn('cmd.exe', ['/c', bat], { env, detached: true, stdio: 'ignore' })
+    // PowerShell script saved as UTF-8 with BOM: Korean prompts reach Claude intact (a .cmd file is read as CP949).
+    // detached gives it its own console window.
+    const q = v => `'${String(v).replace(/'/g, "''")}'`
+    const ps1 = join(tmpdir(), `ctv-${s.id}.ps1`)
+    const call = VIA_WSL ? `& wsl.exe --cd ${q(s.cwd)} -- ${CLAUDE_BIN} ${args.map(q).join(' ')}` : `Set-Location -LiteralPath ${q(s.cwd)}\r\n& ${q(CLAUDE_BIN)} ${args.map(q).join(' ')}`
+    writeFileSync(ps1, `\ufeff[Console]::InputEncoding = [Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n$Host.UI.RawUI.WindowTitle = ${q(`Claude - ${s.name}`)}\r\n${call}\r\n`)
+    child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1], { env, detached: true, stdio: 'ignore' })
   } else if (process.env.WSL_DISTRO_NAME) {
     child = spawn('cmd.exe', ['/c', 'start', '/wait', 'Claude', 'wsl.exe', '--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: 'ignore' })
   } else {
-    child = spawn('x-terminal-emulator', ['-e', CLAUDE_BIN, ...args.map(a => a.replace(/^"|"$/g, ''))], { cwd: s.cwd, env, stdio: 'ignore' })
+    child = spawn('x-terminal-emulator', ['-e', CLAUDE_BIN, ...args], { cwd: s.cwd, env, stdio: 'ignore' })
   }
   s.child = child
   s.running = true
