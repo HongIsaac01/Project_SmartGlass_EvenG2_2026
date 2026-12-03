@@ -5,7 +5,7 @@
 import http from 'node:http'
 import { spawn } from 'node:child_process'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
-import { existsSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { homedir, tmpdir } from 'node:os'
 import { summarize } from './summarize.mjs'
@@ -20,10 +20,12 @@ const CONTROL_TOKEN = process.env.CTV_CONTROL_TOKEN
 let remoteOn = process.env.CTV_REMOTE_CONTROL === '1' && !!CONTROL_TOKEN
 const WHISPER_URL = (process.env.CTV_WHISPER_URL || 'http://127.0.0.1:8789').replace(/\/$/, '')
 const CLAUDE_BIN = process.env.CTV_CLAUDE_BIN || 'claude'
-// Folder where sessions started from the phone/glasses run (default: your home folder).
-const WORK_DIR = process.env.CTV_WORK_DIR || homedir()
+// Folder where sessions started from the phone/glasses run (default: <home>/claude-work).
+// Not the home folder itself: Claude Code never remembers "trust this folder" for home, so it would ask every time.
+const WORK_DIR = process.env.CTV_WORK_DIR || join(homedir(), 'claude-work')
 // Relay on Windows, Claude Code inside WSL: run `wsl --cd <cwd> -- claude ...` instead.
 const VIA_WSL = process.platform === 'win32' && process.env.CTV_CLAUDE_VIA_WSL === '1'
+if (!process.env.CTV_WORK_DIR && !VIA_WSL) mkdirSync(WORK_DIR, { recursive: true })
 const APPROVAL_TIMEOUT_MS = Number(process.env.CTV_APPROVAL_TIMEOUT_S ?? 240) * 1000
 if (!VIEW_TOKEN) {
   console.error('CTV_TOKEN missing. Run: npm run token')

@@ -517,7 +517,7 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 - 휴대폰: 세션을 열고 아래 입력칸에 지시 → **보내기**. **PC에서 이 세션 창 열기**로 지난 세션을 PC 창에서 다시 열 수 있습니다.
 - 새 세션: 휴대폰 첫 화면 **새 세션 시작**, 또는 안경 목록 맨 위 **+ New session** → 오른쪽 탭, 말하고 다시 탭.
 - 지시와 새 세션은 모두 PC에 **보이는 Claude Code 창**으로 열립니다. [Remote Control](#휴대폰웹에서-claude-code-대화-보기-remote-control-추천)을 켜 두면 claude.ai/code와 Claude 모바일 앱에도 나타납니다.
-  - 작업 폴더는 기본이 사용자 폴더입니다. 바꾸려면 `server/.env`에 `CTV_WORK_DIR=C:/Users/me/claude-work`처럼 적고 `stop` → `start` 하세요.
+  - 작업 폴더는 기본이 `사용자폴더\claude-work`입니다 (자동 생성). 사용자 폴더 자체는 Claude Code가 "이 폴더를 신뢰" 선택을 기억하지 않아 매번 묻기 때문입니다. 바꾸려면 `server/.env`에 `CTV_WORK_DIR=C:/Users/me/claude-work`처럼 적고 `stop` → `start` 하세요.
 - 허용 요청: 안경에 `Allow` / `Deny` 목록이 나옵니다. 앞·뒤 스와이프로 고르고 **오른쪽 탭**으로 확정하세요. 휴대폰에서도 같은 카드로 고를 수 있습니다.
 
 ### 설정값 (`server/.env`)
@@ -527,7 +527,7 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 | `CTV_APPROVAL_TIMEOUT_S` | `240` | 허용 대기 시간(초). 넘으면 거부 |
 | `CTV_CLAUDE_BIN` | `claude` | Claude Code 실행 파일 경로 |
 | `CTV_CLAUDE_VIA_WSL` | — | Windows에서 서버를, WSL에서 Claude Code를 쓰면 `1` |
-| `CTV_WORK_DIR` | 사용자 폴더 | 새 세션(자동 창 포함)이 열리는 폴더 |
+| `CTV_WORK_DIR` | `사용자폴더\claude-work` (자동 생성) | 새 세션(자동 창 포함)이 열리는 폴더 |
 | `CTV_AUTO_CLAUDE` | `1` | 서버를 켤 때 Claude Code 창 하나 자동으로 열기 (`0` = 끔) |
 
 ### 알아둘 점
