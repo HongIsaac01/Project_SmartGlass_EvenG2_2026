@@ -2,6 +2,9 @@ import {
   type EvenAppBridge,
   type EvenHubEvent,
   CreateStartUpPageContainer,
+  ListContainerProperty,
+  ListItemContainerProperty,
+  RebuildPageContainer,
   EventSourceType,
   OsEventTypeList,
   TextContainerProperty,
@@ -27,47 +30,70 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
   let started = false
   let shown = ''
   let queue = Promise.resolve()
-  let lastSys = { g: '', at: 0 }
-  let pendingText = 0
 
   // Serialize SDK calls so updates never interleave.
   const run = (fn: () => Promise<unknown>) => { queue = queue.then(fn).then(() => {}, e => console.error(e)) }
 
-  function render(s: GlassesState) {
-    if (s.text === shown) return
-    shown = s.text
-    if (started) {
-      return run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: NAME, content: s.text })))
-    }
-    started = true
-    run(async () => {
-      const r = await bridge.createStartUpPageContainer(new CreateStartUpPageContainer({
-        containerTotalNum: 1,
-        textObject: [new TextContainerProperty({
-          xPosition: 0, yPosition: 0, width: 576, height: 288,
-          borderWidth: 0, paddingLength: 6,
-          containerID: 1, containerName: NAME, content: s.text, isEventCapture: 1,
-        })],
-      }))
+  const textPage = (content: string) => ({
+    containerTotalNum: 1,
+    textObject: [new TextContainerProperty({
+      xPosition: 0, yPosition: 0, width: 576, height: 288,
+      borderWidth: 0, paddingLength: 6,
+      containerID: 1, containerName: NAME, content, isEventCapture: 1,
+    })],
+  })
+  // Native list: the firmware moves the highlight on swipe and reports the row on tap.
+  const listPage = (header: string, items: string[], tall = false) => ({
+    containerTotalNum: 2,
+    textObject: [new TextContainerProperty({
+      xPosition: 0, yPosition: 0, width: 576, height: tall ? 200 : 40,
+      borderWidth: 0, paddingLength: 6,
+      containerID: 1, containerName: 'header', content: header, textColor: tall ? 4 : 3, isEventCapture: 0,
+    })],
+    listObject: [new ListContainerProperty({
+      xPosition: 0, yPosition: tall ? 200 : 40, width: 576, height: tall ? 88 : 248,
+      borderWidth: 0, paddingLength: 4,
+      containerID: 2, containerName: 'sessions', isEventCapture: 1,
+      itemContainer: new ListItemContainerProperty({ itemCount: items.length, itemWidth: 560, isItemSelectBorderEn: 1, itemName: items }),
+    })],
+  })
+  const show = (page: ReturnType<typeof textPage> | ReturnType<typeof listPage>) => run(async () => {
+    if (!started) {
+      started = true
+      const r = await bridge.createStartUpPageContainer(new CreateStartUpPageContainer(page))
       if (r !== 0) console.error('createStartUpPageContainer failed:', r)
-    })
+    } else if (!await bridge.rebuildPageContainer(new RebuildPageContainer(page))) console.error('rebuildPageContainer failed')
+  })
+
+  let shownList = false
+  function render(s: GlassesState) {
+    const key = s.items ? `${s.text}\n${s.items.join('\n')}` : s.text
+    if (key === shown) return
+    shown = key
+    if (s.items) { shownList = true; return show(listPage(s.text, s.items, s.tall)) } // lists can't update in place
+    if (!started || shownList) { shownList = false; return show(textPage(s.text)) }
+    run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: NAME, content: s.text })))
   }
 
+  // The same press can arrive twice: on sysEvent (knows left/right) and on textEvent/listEvent
+  // (knows the list row). Hold each briefly and merge them into one input.
+  let held: { g: Gesture; side: Side; index?: number } | null = null
+  let timer = 0
+  const flush = () => { if (held) vm.input(held.g, held.side, held.index); held = null }
   bridge.onEvenHubEvent((e: EvenHubEvent) => {
-    // sysEvent says which temple (left/right) was used; textEvent does not.
-    // The same press can arrive on both: textEvent waits briefly and yields to a matching sysEvent.
     const sys = e.sysEvent
     const sg = sys?.eventType !== undefined ? GESTURE[sys.eventType] : undefined
-    if (sg) {
-      clearTimeout(pendingText)
-      lastSys = { g: sg, at: Date.now() }
-      return vm.input(sg, sideOf(sys!.eventSource))
-    }
-    const text = e.textEvent
-    const tg = text ? GESTURE[text.eventType ?? OsEventTypeList.CLICK_EVENT] : undefined // CLICK (0) may arrive as undefined
-    if (!tg || (tg === lastSys.g && Date.now() - lastSys.at < 300)) return
-    clearTimeout(pendingText)
-    pendingText = window.setTimeout(() => vm.input(tg, undefined), 80)
+    if (sg === 'hold' || sg === 'release') return vm.input(sg, sideOf(sys!.eventSource)) // never duplicated, no delay
+    const ev = e.listEvent ?? e.textEvent
+    const g = sg ?? (ev ? GESTURE[ev.eventType ?? OsEventTypeList.CLICK_EVENT] : undefined) // CLICK (0) may arrive as undefined
+    if (!g) return
+    const side = sg ? sideOf(sys!.eventSource) : undefined
+    const index = e.listEvent ? e.listEvent.currentSelectItemIndex ?? 0 : undefined // row 0 may arrive as undefined
+    if (held?.g === g) { held.side ??= side; held.index ??= index; return } // second half of the same press
+    flush()
+    held = { g, side, index }
+    clearTimeout(timer)
+    timer = window.setTimeout(flush, 120)
   })
 
   vm.subscribe(render) // first render creates the startup page exactly once
