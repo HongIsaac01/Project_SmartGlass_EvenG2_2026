@@ -35,6 +35,11 @@ node relay/hooks-install.mjs
 echo "== 3/3 cloud relay on your Cloudflare account (a browser window opens once to log in)"
 node worker/deploy.mjs
 
+if [ -t 0 ]; then
+  read -r -p "Install voice input too? (about 2-4 GB, 5-20 min) [y/N] > " voice || voice=
+  case "$voice" in [yY]*) ./whisper/setup.sh ;; esac
+fi
+
 cat <<'EOF2'
 
 Setup done. Next:

@@ -148,7 +148,7 @@ PC에는 `server/` 폴더만 있으면 됩니다.
 2. [Cloudflare에 가입](#4-1-cloudflare-계정-준비-한-번-약-3분)하세요.
 3. `scripts\install.bat` (Windows) / `scripts/install.sh` (Linux)를 실행하세요. Node.js는 자동 설치됩니다.
 4. `scripts\start.bat` / `scripts/start.sh`로 서버를 켜세요.
-5. (선택) 음성 입력: `whisper/setup`을 실행하세요. Python은 자동 설치됩니다.
+5. (선택) 음성 입력: `install` 마지막에 "Install voice input too?"가 나오면 `y`를 입력하세요. 나중에 설치하려면 `whisper/setup`을 실행하세요. Python은 자동 설치됩니다.
 
 > Linux에서 권한 오류가 나면 `chmod +x scripts/*.sh whisper/*.sh`를 실행하세요.
 > zip 기준으로는 README의 `server/` 경로에서 `server/`를 빼고 읽으세요.
@@ -535,7 +535,7 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 
 ### 설치와 실행
 
-1. **설치 (한 번)**: `server/whisper/setup.bat` (Windows) / `setup.sh` (Linux)를 실행하세요.
+1. **설치 (한 번)**: `install` 마지막 질문에 `y`를 입력하세요. 나중에 설치하려면 `server/whisper/setup.bat` (Windows) / `setup.sh` (Linux)를 실행하세요.
    - Python 3.9 이상은 없으면 자동 설치됩니다. `server/whisper/.venv`에만 설치되어 시스템을 건드리지 않습니다.
    - 모델(약 1.6GB)을 받습니다. 몇 분 걸립니다.
    - **NVIDIA GPU가 있으면** GPU용 CUDA 라이브러리(약 1~2GB)를 추가로 받습니다. **5~20분** 걸릴 수 있습니다. 창이 멈춘 것처럼 보여도 닫지 마세요.

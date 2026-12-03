@@ -32,10 +32,15 @@ echo == 3/3 cloud relay on your Cloudflare account (a browser window opens once 
 node worker\deploy.mjs || goto fail
 
 echo.
+set "VOICE="
+set /p VOICE="Install voice input too? (about 2-4 GB, 5-20 min) [y/N] > "
+if /i "%VOICE%"=="y" call "%~dp0..\whisper\setup.bat"
+
+echo.
 echo Setup done. Next:
 echo   1. Start everything:     scripts\start.bat          (prints the pairing QR)
 echo   2. Start at every login: scripts\autostart.bat install   (optional)
-echo   3. Voice input:          whisper\setup.bat          (optional)
+echo   3. Voice input later:    whisper\setup.bat          (optional)
 echo   4. Build the plugin: in ClaudeTaskViewer run  npm run setup  then  npm run beta  (README B).
 popd
 pause
