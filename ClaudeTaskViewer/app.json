@@ -11,7 +11,7 @@
       "name": "network",
       "desc": "Receives live Claude Code task updates from your own relay server.",
       "whitelist": [
-        "https://YOUR-MACHINE.YOUR-TAILNET.ts.net"
+        "https://YOUR-RELAY.example.com"
       ]
     },
     {

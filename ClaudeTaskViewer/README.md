@@ -3,11 +3,11 @@
 PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대폰에서 실시간으로 보는** Even Hub 플러그인입니다.
 
 ```
-[PC: Claude Code] --hooks--> [PC: 중계 서버 :8788] <--HTTPS 터널(Tailscale Funnel)-- [휴대폰: Even 앱 > 이 플러그인] --> [안경]
+[PC: Claude Code] --hooks--> [PC: 중계 서버 :8788] <--HTTPS 터널(Cloudflare Tunnel)-- [휴대폰: Even 앱 > 이 플러그인] --> [안경]
 ```
 
 - **중계 서버**: PC에서 실행하는 작은 Node 서버입니다. Claude Code가 보낸 이벤트를 모아 두었다가 플러그인에 실시간으로 보냅니다.
-- **터널**: PC의 중계 서버를 `https://<내PC>.<tailnet>.ts.net` 주소로 외부에 공개합니다. 휴대폰이 집 밖이나 LTE에 있어도 접속할 수 있습니다.
+- **터널**: PC의 중계 서버를 **내 도메인 주소**(예: `https://ctv.example.com`)로 외부에 공개합니다(Cloudflare Tunnel). 휴대폰이 집 밖이나 LTE에 있어도 접속할 수 있습니다.
 - **플러그인**: Even 앱 안에서 실행됩니다. 휴대폰 화면에는 설정과 세션 목록을, 안경에는 세션 목록과 실시간 작업 로그를 보여줍니다.
 - **토큰**: 중계 서버에 아무나 접속하지 못하게 하는 비밀번호입니다. **직접 만드는 값이며, 어디서 발급받는 것이 아닙니다.** 보기 토큰과 제어 토큰 두 개가 있습니다.
 - **원격 제어 (선택, 기본 꺼짐)**: 휴대폰에서 지시를 보내면 PC의 같은 세션이 이어서 작업하고, 위험한 도구는 안경 탭으로 허용/거부합니다.
@@ -29,10 +29,10 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 | # | 할 일 | 어디서 | 자세히 |
 |---|---|---|---|
-| 1 | Node.js 22+, Tailscale 설치 (음성 입력은 Python 3.9+도) | PC | 준비물 |
+| 1 | **설치 스크립트 실행**: `server/scripts/install.bat`(Windows) 또는 `install.sh`(Linux) → Node.js, cloudflared, 토큰, 터널까지 자동 | PC | 준비물, 4단계 |
 | 2 | 서버 켜기: `server/scripts/start.sh` 또는 `start.bat` → 토큰 자동 생성 | PC | 2단계, 실행 스크립트 |
 | 3 | Claude Code hooks 설정에 `hook.mjs` 경로 넣기 | PC | 3단계 |
-| 4 | 터널 처음 켜기 + Tailscale 관리 콘솔에서 Funnel 승인 → `https://….ts.net` 주소 확인 | PC | 4단계 |
+| 4 | 설치 마지막에 나온 터널 주소(`https://ctv.내도메인`) 확인 | PC | 4단계 |
 | 5 | `ClaudeTaskViewer/.env`에 내 앱 ID와 터널 주소 적기 | PC | 4-4 |
 | 6 | 플러그인 설치: `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install (처음엔 앱 등록·테스터 수락 필요) | PC → 휴대폰 | 5단계 |
 | 7 | 플러그인에서 **QR로 연결** → 서버가 출력한 QR 스캔 (토큰 자동 입력) | 휴대폰 | 5단계 |
@@ -54,7 +54,7 @@ ClaudeTaskViewer/
   server/     내 PC에서 도는 것들 (플러그인에 포함되지 않음)
     relay/      중계 서버, Claude Code hook, 토큰·QR 도구, hooks 설정 예시
     scripts/    켜기 / 끄기 / 자동 실행 (sh, bat)
-    tunnel/     Tailscale Funnel 터널 (sh, ps1)
+    tunnel/     Cloudflare Tunnel (sh, ps1)
     whisper/    음성 인식 추가 설치 (선택, 기본 설치에 미포함)
     .env        토큰과 설정 (자동 생성, git 제외)
 ```
@@ -66,8 +66,8 @@ ClaudeTaskViewer/
 사용자는 **`server/` 폴더만** 있으면 됩니다. 휴대폰 쪽은 Even 앱에서 플러그인을 설치하면 끝입니다.
 
 1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
-2. Node.js 22 이상, Tailscale을 설치합니다. (음성 입력을 쓸 때만 Python 3.9 이상)
-3. 압축을 푼 폴더에서 `scripts/start.sh`(Linux) 또는 `scripts\start.bat`(Windows)을 실행합니다. 처음 실행할 때 필요한 패키지 설치와 토큰 생성이 자동으로 됩니다.
+2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. Node.js와 cloudflared가 없으면 설치하고, 토큰을 만들고, Cloudflare 로그인 → 터널 생성까지 이어서 진행합니다.
+3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 Python 3.9 이상 + `whisper/setup`)
 
 > Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh tunnel/*.sh whisper/*.sh` 를 한 번 실행하세요.
 
@@ -85,8 +85,9 @@ npm run release:server          # → release/claude-task-viewer-server-<버전>
 
 ## 준비물
 
-- Node.js 22 이상 (`node -v`). Windows에서 hook을 쓰려면 Windows에도 Node가 설치되어 있어야 합니다.
-- Tailscale 계정 (무료, Google·GitHub·Microsoft 계정으로 가입)
+- **Cloudflare 계정 + Cloudflare에 연결된 내 도메인** (계정은 무료, 도메인은 직접 구입). 도메인이 Cloudflare DNS를 쓰고 있어야 합니다.
+- Node.js 22 이상과 cloudflared — **설치 스크립트가 자동으로 설치**합니다. 직접 받으려면: [Node.js](https://nodejs.org/en/download) · [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+- Windows에서 Claude Code hook을 쓰려면 Windows에도 Node가 있어야 합니다(설치 스크립트가 설치).
 - Even 앱이 설치된 휴대폰, Even G2 안경 (개발 중에는 `evenhub-simulator`로 대체 가능)
 
 ```bash
@@ -170,47 +171,47 @@ curl -sN -m 2 "http://localhost:8788/events?token=$(grep ^CTV_TOKEN= server/.env
 
 ---
 
-## 4단계: 터널 열기 (Tailscale Funnel)
+## 4단계: 터널 열기 (Cloudflare Tunnel)
 
-Funnel은 PC의 포트를 고정된 HTTPS 주소로 인터넷에 공개합니다. **휴대폰에는 Tailscale을 설치할 필요가 없습니다.** 공개 주소이기 때문입니다.
+Cloudflare Tunnel은 PC의 중계 서버를 **내 도메인의 고정 HTTPS 주소**로 인터넷에 공개합니다. 공유기 포트포워딩이 필요 없고, 휴대폰에는 아무것도 설치하지 않습니다. 주소가 고정이라 플러그인 허용 목록에 한 번만 넣으면 됩니다.
 
-### 4-1. 최초 1회 설정
+> 도메인 없이 쓰는 임시 터널(`trycloudflare.com`)은 실행할 때마다 주소가 바뀌어서 이 앱에는 맞지 않습니다.
 
-1. https://login.tailscale.com 에 가입하거나 로그인합니다.
-2. 관리 콘솔 **DNS** 탭에서 **MagicDNS**와 **HTTPS Certificates**를 켭니다.
-3. Funnel 권한: 처음 `tailscale funnel`을 실행하면 승인 링크가 출력됩니다. 링크를 열어 허용하면 됩니다(정책 파일에 `funnel` 속성이 추가됨).
+### 4-1. 준비 (한 번)
+1. [Cloudflare 가입](https://dash.cloudflare.com/sign-up) (무료)
+2. 도메인을 Cloudflare에 추가하고 네임서버를 Cloudflare로 바꿉니다: [도메인 추가 방법](https://developers.cloudflare.com/fundamentals/setup/manage-domains/add-site/). 도메인이 없다면 [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/) 등에서 구입합니다.
+3. 터널에 쓸 하위 주소를 정합니다. 예: `ctv.example.com` (미리 만들 필요 없음, 스크립트가 만듭니다)
 
-### 4-2. Tailscale을 어디에 설치할지 정하기
+### 4-2. 설치 스크립트로 한 번에 (추천)
 
-**한 곳에만** 설치하세요. 둘 다 설치하면 주소가 두 개 생겨 헷갈립니다.
+| OS | 실행 |
+|---|---|
+| **Windows** (WSL 사용자 포함, Windows에서 실행) | `server\scripts\install.bat ctv.example.com` |
+| **Linux** | `./server/scripts/install.sh ctv.example.com` |
 
-| 선택 | 추천 상황 | 설치 |
-|---|---|---|
-| **Windows** (WSL 사용자 포함) | Windows 쪽에 설치합니다. WSL 안에는 설치하지 마세요 | `winget install tailscale.tailscale` 또는 https://tailscale.com/download/windows |
-| **Linux** | 일반 Linux PC·노트북 | `curl -fsSL https://tailscale.com/install.sh \| sh` 후 `sudo tailscale up` |
+스크립트가 하는 일:
+1. Node.js 22+ 설치 (Windows: winget, Linux: NodeSource — sudo 필요)
+2. cloudflared 설치 (Windows: winget, Linux: 공식 바이너리를 `~/.local/bin`에)
+3. 서버 패키지 설치, 토큰 생성
+4. **브라우저가 열리면 Cloudflare에 로그인하고 도메인을 선택** → 터널 생성 → `ctv.example.com`이 터널을 가리키도록 DNS 자동 등록
+5. `server/.env`에 터널 이름과 주소 저장
 
-### 4-3. 터널 실행
+마지막에 `Relay URL: https://ctv.example.com`이 출력됩니다. 이 주소를 4-4에서 씁니다.
 
-**Windows (PowerShell):**
-```powershell
-cd <경로>\ClaudeTaskViewer
-powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 start     # 시작 (백그라운드 유지)
-powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 status    # 상태
-powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 stop      # 중지
-```
+### 4-3. 터널 따로 다루기
+평소에는 `start`/`stop` 스크립트가 터널도 함께 켜고 끕니다. 직접 다룰 때:
 
-**Linux:**
 ```bash
-./server/tunnel/tunnel.sh start
-./server/tunnel/tunnel.sh status
-./server/tunnel/tunnel.sh stop
+./server/tunnel/tunnel.sh setup ctv.example.com   # Linux: 최초 설정 (install.sh가 이미 해줌)
+./server/tunnel/tunnel.sh start | stop | status
+```
+```powershell
+powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 setup ctv.example.com   # Windows
+powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 start   # stop / status
 ```
 
-`start`가 끝나면 `https://<기기이름>.<tailnet이름>.ts.net` 형태의 주소가 출력됩니다. **이 주소는 고정**이라 한 번만 설정하면 됩니다.
-
-- `--bg` 옵션으로 실행되므로 터미널을 닫아도, PC를 재부팅해도 유지됩니다. 끄려면 `stop`을 실행하세요.
-- 확인 (휴대폰 브라우저 또는 아무 PC에서):
-  `https://<주소>/events?token=틀린값` → `unauthorized`가 나오면 터널과 중계 서버 모두 정상입니다.
+- 확인: 휴대폰 브라우저에서 `https://ctv.example.com/events?token=틀린값` → `unauthorized`가 나오면 터널과 중계 서버 모두 정상입니다.
+- 로그는 `server/tunnel.log`에 쌓입니다. Cloudflare 로그인 정보는 `~/.cloudflared/`(Windows: `%USERPROFILE%\.cloudflared\`)에 저장됩니다.
 
 ### 4-4. 내 설정 적기 (`.env`)
 
@@ -221,7 +222,7 @@ cp .env.example .env
 ```
 ```ini
 CTV_PACKAGE_ID=com.yourname.claudetaskviewer                       # 내 앱 ID (전 세계에서 유일, 소문자 역도메인)
-CTV_RELAY_ORIGINS=https://my-pc.tail1234.ts.net,http://localhost:8788 # 첫 번째 = 앱이 접속할 주소 (4-3의 터널 주소)
+CTV_RELAY_ORIGINS=https://ctv.example.com,http://localhost:8788       # 첫 번째 = 앱이 접속할 주소 (4-2에서 나온 터널 주소)
 ```
 
 - 패키징할 때 `app.json` + `.env` → **`app.local.json`**이 자동 생성되고, 이 파일이 패키지에 들어갑니다. `.env`와 `app.local.json`은 git에 올라가지 않으므로, **내 주소가 공개 저장소에 실수로 올라갈 일이 없습니다.**
@@ -320,7 +321,6 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 - 로그는 `relay.log`에 쌓입니다.
 - **QR은 `start`를 실행할 때와 `autostart install`로 처음 등록할 때 자동으로 나옵니다.** 그때 휴대폰으로 찍으면 연결이 끝납니다. 부팅 후 자동 실행될 때는 화면이 없으므로 QR을 출력하지 않습니다. 휴대폰을 바꿨거나 토큰을 교체해서 다시 필요하면 `npm run qr`을 실행하세요.
 - **WSL을 쓰는 경우 Windows 스크립트(`.bat`)를 쓰세요.** 탐색기에서 `\\wsl.localhost\...\ClaudeTaskViewer\scripts`를 열고 실행하면 됩니다. Windows용 Node.js가 필요합니다. WSL 안의 Claude Code hook은 Windows에서 도는 중계 서버를 자동으로 찾아갑니다.
-- Linux에서 Tailscale 명령에 권한 오류가 나면 최초 1회 `sudo tailscale set --operator=$USER`를 실행하세요.
 
 ## 매일 쓰는 순서 (요약)
 
@@ -409,7 +409,7 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 | `CTV_TOKEN missing` | `npm run token` 실행 |
 | Windows Claude Code에서 hook 동작 안 함 | Windows에 Node 설치 여부 (`node -v`), 경로에 `\` 대신 `/` 사용 |
 | WSL의 Claude Code hook이 서버에 닿지 않음 | Windows 방화벽이 WSL에서 오는 8788 접속을 막는지 확인. 또는 `server/.env`에 `CTV_RELAY_URL=http://<Windows IP>:8788` 지정 |
-| Funnel 실행 시 권한 오류 | 4-1의 HTTPS 인증서와 Funnel 승인을 했는지 |
+| 터널이 안 켜짐 (`tunnel.log`에 오류) | `tunnel setup`을 했는지, Cloudflare 대시보드에서 도메인이 Active인지, DNS에 `ctv` 레코드가 생겼는지 |
 | 안드로이드에서 잠금 후 목록이 멈춤 | 정상 동작입니다. 앱이 다시 열리면 자동으로 재연결되고 최신 상태를 받아옵니다 |
 
 ---

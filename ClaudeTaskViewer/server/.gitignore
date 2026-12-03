@@ -5,3 +5,5 @@ whisper.log
 .venv/
 __pycache__/
 node_modules/
+.tunnel.pid
+tunnel.log

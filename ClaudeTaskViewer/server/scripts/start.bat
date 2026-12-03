@@ -1,11 +1,11 @@
 @echo off
-rem Start relay (background, minimized) + Tailscale Funnel, then print the pairing QR. Windows.
+rem Start relay (background, minimized) + Cloudflare Tunnel, then print the pairing QR. Windows.
 rem Usage: scripts\start.bat [--no-qr]    Requires Node.js 22+ on Windows. WSL users: run this from Windows.
 setlocal
 pushd "%~dp0.." || exit /b 1
 if "%PORT%"=="" set PORT=8788
 
-where node >nul 2>nul || (echo Node.js not found on Windows. Install from https://nodejs.org & popd & exit /b 1)
+where node >nul 2>nul || (echo Node.js not found. Run scripts\install.bat first. & popd & exit /b 1)
 if not exist node_modules call npm install --omit=dev --no-audit --no-fund
 if not exist .env node relay\token.mjs >nul
 
@@ -26,9 +26,13 @@ findstr /B /C:"CTV_STT=1" .env >nul 2>nul && (
   )
 )
 
-where tailscale >nul 2>nul && (
+set TUNNEL_OK=
+where cloudflared >nul 2>nul && findstr /B /C:"CTV_TUNNEL_HOSTNAME=" .env >nul 2>nul && set TUNNEL_OK=1
+if defined TUNNEL_OK (
   powershell -NoProfile -ExecutionPolicy Bypass -File tunnel\tunnel.ps1 start
-) || echo tailscale not installed - skipping tunnel.
+) else (
+  echo Tunnel not set up - skipping. Run scripts\install.bat or tunnel\tunnel.ps1 setup.
+)
 
 if /I not "%~1"=="--no-qr" node relay\qr.mjs
 popd

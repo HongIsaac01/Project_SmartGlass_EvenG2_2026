@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop relay + Tailscale Funnel. Linux.
+# Stop relay + Cloudflare Tunnel + STT. Linux.
 cd "$(dirname "$0")/.."
 PID_FILE=.relay.pid
 
@@ -13,4 +13,4 @@ rm -f "$PID_FILE"
 if [ -f .whisper.pid ] && kill "$(cat .whisper.pid)" 2>/dev/null; then echo "STT stopped."; fi
 rm -f .whisper.pid
 
-command -v tailscale >/dev/null && ./tunnel/tunnel.sh stop 2>/dev/null && echo "Tunnel stopped." || true
+command -v cloudflared >/dev/null && ./tunnel/tunnel.sh stop 2>/dev/null || true
