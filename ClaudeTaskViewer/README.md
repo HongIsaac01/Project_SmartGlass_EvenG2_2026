@@ -91,7 +91,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
    - Worker 이름을 입력하세요. 주소 앞부분이 됩니다. (Enter = `claude-task-viewer`)
    - 브라우저가 열리면 Cloudflare에 로그인하고 **Allow**를 누르세요.
    - 마지막에 **Relay URL**이 나옵니다. 자동 저장됩니다.
-3. Fusion 360 MCP를 Claude Code에 연결하세요. → [MCP 가져오기](#fusion-360-mcp를-claude-code에-연결하기-필수)
+3. Fusion 360 MCP를 Claude Code에 연결하세요. → [Fusion MCP 연결](#fusion-360-mcp를-claude-code에-연결하기-필수)
 4. **Windows: PC를 다시 시작하세요.** (또는 로그아웃 후 다시 로그인)
    - 2번에서 Node.js가 새로 설치됐다면 꼭 하세요. 안 하면 `start.bat`이 "Node.js not found"로 멈춥니다.
 5. `server/scripts/start.bat` / `start.sh`를 실행하세요. 브라우저에 QR이 열립니다.
