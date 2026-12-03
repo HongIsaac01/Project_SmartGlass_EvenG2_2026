@@ -65,7 +65,7 @@ ClaudeTaskViewer/
 
 사용자는 **`server/` 폴더만** 있으면 됩니다. 휴대폰 쪽은 Even 앱에서 플러그인을 설치하면 끝입니다.
 
-1. [Releases](../../releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
+1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
 2. Node.js 22 이상, Tailscale을 설치합니다. (음성 입력을 쓸 때만 Python 3.9 이상)
 3. 압축을 푼 폴더에서 `scripts/start.sh`(Linux) 또는 `scripts\start.bat`(Windows)을 실행합니다. 처음 실행할 때 필요한 패키지 설치와 토큰 생성이 자동으로 됩니다.
 
