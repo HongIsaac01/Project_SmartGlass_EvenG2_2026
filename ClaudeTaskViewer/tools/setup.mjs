@@ -36,7 +36,7 @@ export async function setup() {
     '1) 내 앱 ID: 다른 사람과 겹치지 않는 이름. 영어 소문자와 점으로 (예: com.hong.claudetaskviewer)',
     keep(env.CTV_PACKAGE_ID), validPackageId, '영어 소문자/숫자와 점만, 점이 최소 1개 (예: com.hong.claudetaskviewer)')
   const url = await ask(
-    '2) Relay URL: PC 설치 스크립트 마지막에 나온 주소 (https://claude-task-viewer.<이름>.workers.dev)',
+    '2) Relay URL: PC 설치 스크립트 마지막에 나온 주소 (https://<Worker 이름>.<계정 이름>.workers.dev)',
     keep(env.CTV_RELAY_ORIGINS) || keep(read(serverEnvPath).CTV_WORKER_URL), validOrigin, 'https:// 로 시작하는 주소 하나 (끝에 / 나 경로 없이)')
   rl.close()
   writeFileSync(envPath, `CTV_PACKAGE_ID=${pkg}\nCTV_RELAY_ORIGINS=${url}\n`)

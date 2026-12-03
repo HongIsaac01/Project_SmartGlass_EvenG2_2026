@@ -1,4 +1,4 @@
-# Push a tag like `server-v0.1.0` -> GitHub Release with the server zip attached.
+# Push a tag like `server-v0.1.0` -> GitHub Release with two zips: full package and server only.
 name: Release server
 
 on:
@@ -29,6 +29,8 @@ jobs:
         run: |
           rm -rf server/node_modules
           node server/release.mjs
+          # Full package (plugin source + server) straight from git: tracked files only, no secrets.
+          git archive --format=zip --prefix=ClaudeTaskViewer/ -o "release/claude-task-viewer-$(node -p "require('./server/package.json').version").zip" HEAD
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
