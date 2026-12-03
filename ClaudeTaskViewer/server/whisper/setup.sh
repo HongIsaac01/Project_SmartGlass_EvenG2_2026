@@ -18,15 +18,17 @@ fi
 
 "$PY" -m venv .venv
 .venv/bin/pip install -q --upgrade pip
-.venv/bin/pip install -q -r requirements.txt
+echo "== Installing packages (several minutes; progress below)"
+.venv/bin/pip install -r requirements.txt
 if command -v nvidia-smi >/dev/null && nvidia-smi >/dev/null 2>&1; then
-  echo "NVIDIA GPU found: installing CUDA runtime libraries..."
-  .venv/bin/pip install -q nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
+  echo "NVIDIA GPU found: installing CUDA libraries for GPU speed."
+  echo "This download is large (about 1-2 GB) and can take 5-20 minutes. Do not close this window."
+  .venv/bin/pip install nvidia-cublas-cu12 "nvidia-cudnn-cu12==9.*"
 else
   echo "No NVIDIA GPU found: will run on CPU (slower)."
 fi
 
-echo "Downloading model (first time only)..."
+echo "== Downloading the model (~1.6 GB, first time only)"
 .venv/bin/python -c "from faster_whisper import WhisperModel; WhisperModel('large-v3-turbo', device='cpu', compute_type='int8')"
 
 ENV=../.env

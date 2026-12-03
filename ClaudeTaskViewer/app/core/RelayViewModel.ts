@@ -36,7 +36,7 @@ export class RelayViewModel extends Observable<RelayState> {
 
   connect(token: string, control = '') {
     if (!this.state.url) return this.start()
-    this.set({ token, control, notice: undefined })
+    this.set({ token, control, notice: '연결하는 중…' })
     this.storage.saveRelay(token, control)
     this.conn?.close()
     this.conn = connectRelay(this.state.url, token, control, {
@@ -47,7 +47,7 @@ export class RelayViewModel extends Observable<RelayState> {
       },
       approvals: approvals => this.set({ approvals }),
       caps: caps => this.set({ caps }),
-      state: conn => this.set({ conn }),
+      state: conn => this.set(conn === 'connected' && this.state.notice === '연결하는 중…' ? { conn, notice: undefined } : { conn }),
       pcOnline: online => this.set({ notice: online ? undefined : 'PC가 꺼져 있거나 서버가 실행 중이 아니에요. PC에서 start를 실행하세요.' }),
     })
   }

@@ -538,6 +538,7 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 1. **설치 (한 번)**: `server/whisper/setup.bat` (Windows) / `setup.sh` (Linux)를 실행하세요.
    - Python 3.9 이상은 없으면 자동 설치됩니다. `server/whisper/.venv`에만 설치되어 시스템을 건드리지 않습니다.
    - 모델(약 1.6GB)을 받습니다. 몇 분 걸립니다.
+   - **NVIDIA GPU가 있으면** GPU용 CUDA 라이브러리(약 1~2GB)를 추가로 받습니다. **5~20분** 걸릴 수 있습니다. 창이 멈춘 것처럼 보여도 닫지 마세요.
    - NVIDIA GPU가 있으면 **GPU**, 없으면 **CPU**로 자동 선택됩니다. 강제하려면 `server/.env`에 `CTV_WHISPER_DEVICE=cuda` 또는 `cpu`를 넣으세요.
 2. **실행**: `server/scripts/stop` → `start`를 실행하세요.
    - 설치하면 `server/.env`에 `CTV_STT=1`이 들어가고, 그다음부터 `start`가 음성 서버도 같이 켭니다. (`whisper/run`은 직접 실행하지 않아도 됩니다)

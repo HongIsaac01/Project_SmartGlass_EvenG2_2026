@@ -81,6 +81,7 @@ export class PhoneViewModel extends Observable<PhoneState> {
       return this.sync({ sttEnabled: false })
     }
     if (!this.relay.state.caps.stt) return this.sync({ sttGuide: true })
+    if (!this.relay.state.caps.remote) return this.relay.notify('음성 입력은 "휴대폰·안경 지시 허용"을 켜야 쓸 수 있어요.')
     this.storage.saveStt(true)
     this.sync({ sttEnabled: true })
   }

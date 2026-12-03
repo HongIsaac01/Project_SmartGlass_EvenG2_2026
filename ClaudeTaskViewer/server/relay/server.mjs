@@ -81,7 +81,8 @@ function readBody(req, limit) {
 
 const pub = ({ id, name, status, updatedAt, lines, running }) => ({ id, name, status, updatedAt, lines, running: !!running })
 const pubApproval = ({ id, sessionId, tool, summary, createdAt }) => ({ id, sessionId, tool, summary, createdAt })
-const caps = () => ({ remote: remoteOn, stt: remoteOn && sttReady })
+// stt = the local Whisper server answers (independent of the remote switch; /transcribe still needs it on).
+const caps = () => ({ remote: remoteOn, stt: sttReady })
 const snapshot = () => ({
   type: 'snapshot',
   sessions: [...sessions.values()].map(pub),
@@ -182,7 +183,7 @@ async function probeStt() {
     broadcast({ type: 'caps', caps: caps() })
   }
 }
-probeStt(); setInterval(() => remoteOn && probeStt(), 15_000)
+probeStt(); setInterval(probeStt, 10_000) // model load takes ~1 min after start
 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '')
 

@@ -66,7 +66,7 @@ export function connectRelay(url: string, token: string, control: string, on: Re
     ws.onclose = () => {
       clearInterval(ping)
       failAll('연결이 끊겼어요')
-      if (closed) return on.state('off')
+      if (closed) return // replaced or closed on purpose: must not touch the new connection's state
       on.state('reconnecting')
       window.setTimeout(() => !closed && open(false), retry)
       retry = Math.min(retry * 2, 30_000)

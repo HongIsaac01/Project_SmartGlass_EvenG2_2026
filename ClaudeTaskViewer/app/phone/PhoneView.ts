@@ -66,14 +66,14 @@ const helpSheet = (st: PhoneState) => !st.help ? '' : `
 const sttGuide = (st: PhoneState) => !st.sttGuide ? '' : `
   <div class="sheet-dim" data-guide-close></div>
   <section class="sheet" role="dialog" aria-label="음성 인식 설정 안내">
-    <h2 class="t4">PC에 음성 인식 모델을 먼저 설치해주세요</h2>
+    <h2 class="t4">PC의 음성 인식 서버가 응답하지 않아요</h2>
     <p class="body">음성 인식은 내 PC에서 Whisper large-v3-turbo 모델로 처리해요. 기본 설치에는 들어 있지 않아서 한 번 추가 설치가 필요해요.</p>
     <ol class="steps">
       <li>PC에서 <code>server/whisper/setup.sh</code> (Linux) 또는 <code>server\whisper\setup.bat</code> (Windows) 실행</li>
       <li>모델 다운로드(약 1.6GB)가 끝나면 서버를 다시 시작</li>
       <li>이 화면에서 다시 음성 입력을 켜기</li>
     </ol>
-    <p class="muted small">NVIDIA GPU가 있으면 GPU로, 없으면 CPU로 돌아요. 첫 화면의 "휴대폰·안경 지시 허용"도 켜져 있어야 해요.</p>
+    <p class="muted small"><b>이미 설치했다면:</b> 서버를 켠 직후엔 모델을 불러오느라 1분쯤 걸려요. 잠시 뒤 다시 켜보세요. 계속 이러면 PC의 <code>server/whisper.log</code>를 확인하세요.</p>
     <button class="btn-primary" data-guide-close>확인</button>
   </section>`
 
