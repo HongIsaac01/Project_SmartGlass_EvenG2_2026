@@ -27,86 +27,90 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 ## 시작하기 전에 (요약)
 
-개발자가 아니어도 따라 할 수 있게 정리했어요. **아래 표에 있는 것만 준비하면 나머지는 스크립트가 알아서 합니다.**
+### 1. 준비물
 
-### 1. 미리 준비할 것
+**필수** (순서대로 하세요)
 
-**필수** (위에서부터 순서대로)
-
-| # | 무엇 | 어디서 | 왜 필요해요 |
-|---|---|---|---|
-| 1 | **Claude Code** | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) | 이 앱이 보여주는 대상 (이미 쓰고 있다면 통과) |
-| 2 | **이 저장소 파일** | 이 GitHub 페이지 위쪽 초록색 **Code → Download ZIP** → 압축 풀기 | 설치 스크립트와 플러그인이 들어 있음. Git 필요 없음 |
-| 3 | **Cloudflare 계정** (무료) | [가입하기](https://dash.cloudflare.com/sign-up) | PC와 휴대폰을 이어주는 중계소. 결제 정보·도메인 필요 없음 |
-| 4 | **Even 개발자 계정** | [hub.evenrealities.com](https://hub.evenrealities.com/login) | 플러그인을 내 계정에 올리기 위해 (Even 앱 계정으로 로그인) |
-| 5 | **Even 앱 Developer Mode** | 휴대폰 Even 앱 → Hardware → **Enable Developer Mode** | 개인 플러그인 설치 허용 |
-
-**선택** (없어도 됨)
-
-| 무엇 | 어디서 | 언제 |
+| # | 할 일 | 링크 |
 |---|---|---|
-| Node.js 22+ | [nodejs.org](https://nodejs.org/en/download) (LTS) | 직접 깔 필요 없음. 설치 스크립트가 없으면 자동 설치, 있으면 건너뜀 |
-| VS Code | [code.visualstudio.com](https://code.visualstudio.com/) | 명령어 입력 창(터미널)을 편하게 쓰고 싶을 때 |
-| Python 3.9+ | [python.org](https://www.python.org/downloads/) | 직접 깔 필요 없음. 음성 입력 설치(`whisper/setup`) 때 없으면 자동 설치 |
+| 1 | Claude Code를 설치하세요. | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) |
+| 2 | 이 저장소를 받으세요. 초록색 **Code → Download ZIP** → 압축을 푸세요. | 이 페이지 위쪽 |
+| 3 | Cloudflare에 가입하세요. 무료, 결제 정보 불필요. | [가입](https://dash.cloudflare.com/sign-up) |
+| 4 | Even 개발자 계정에 로그인하세요. Even 앱 계정을 쓰세요. | [hub.evenrealities.com](https://hub.evenrealities.com/login) |
+| 5 | 휴대폰 Even 앱 → Hardware → **Enable Developer Mode**를 켜세요. | — |
 
-### 2. 명령어 입력하는 곳(터미널) 여는 법
+**자동 설치** (직접 설치하지 않아도 됩니다)
 
-README에 나오는 `npm run ...` 같은 명령어는 **터미널**에 붙여넣고 Enter를 누르면 됩니다. 셋 중 편한 걸로 하세요.
+| 프로그램 | 설치 시점 | 직접 설치하려면 |
+|---|---|---|
+| Node.js | `install` 실행 시 | 22 이상을 설치하세요: [nodejs.org](https://nodejs.org/en/download) |
+| Python | `whisper/setup` 실행 시 | 3.9 이상을 설치하세요: [python.org](https://www.python.org/downloads/) |
 
-- **Windows 탐색기에서 (가장 쉬움)**: 해당 폴더를 연 뒤, 위쪽 주소창을 클릭하고 `powershell` 입력 → Enter. 그 폴더에서 바로 파워셸이 열립니다. (`cmd`로 입력해도 됩니다)
-- **VS Code에서**: 파일 → **폴더 열기** → `ClaudeTaskViewer` 폴더 선택 → 메뉴 보기 → **터미널** (단축키 ``Ctrl + ` ``). 아래쪽에 열리는 창이 터미널입니다.
-- **Linux**: `Ctrl + Alt + T` → `cd 폴더경로`
+**선택**
 
-`.bat` / `.sh` 파일은 **탐색기에서 더블클릭**해도 실행됩니다. 명령어를 몰라도 설치·실행은 더블클릭만으로 됩니다.
+| 프로그램 | 용도 | 링크 |
+|---|---|---|
+| VS Code | 터미널을 편하게 쓰려면 설치하세요. | [code.visualstudio.com](https://code.visualstudio.com/) |
 
-> Windows에서 처음 실행할 때 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요.
+### 2. 터미널 여는 법
 
-### 3. 파일이 어디 있나요
+`npm run ...` 같은 명령어는 터미널에 붙여넣고 Enter를 누르세요.
 
-| 하고 싶은 것 | 파일 |
+- **Windows**: 폴더를 열고 탐색기 주소창에 `powershell`을 입력한 뒤 Enter를 누르세요.
+- **VS Code**: 파일 → 폴더 열기 → `ClaudeTaskViewer`를 선택하세요. 보기 → 터미널(``Ctrl + ` ``)을 여세요.
+- **Linux**: `Ctrl + Alt + T`를 누르고 `cd 폴더경로`를 입력하세요.
+
+`.bat` / `.sh` 파일은 더블클릭해서 실행하세요.
+"Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요.
+
+### 3. 파일 위치
+
+| 용도 | 실행할 것 |
 |---|---|
-| PC 처음 설치 | `server/scripts/install.bat` (Windows) · `install.sh` (Linux) |
-| 서버 켜기 / 끄기 / 부팅 시 자동 실행 | `server/scripts/start` · `stop` · `autostart` (`.bat`/`.sh`) |
-| 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` — **`scripts`가 아니라 `whisper` 폴더**에 있어요 |
-| 플러그인 설정 (앱 ID, 주소) | `ClaudeTaskViewer` 폴더에서 `npm run setup` → 질문에 답하면 저장됨 |
-| 플러그인 휴대폰에 올리기 | `ClaudeTaskViewer` 폴더에서 `npm run beta` |
+| PC 설치 | `server/scripts/install.bat` (Windows) · `install.sh` (Linux) |
+| 서버 켜기 / 끄기 / 자동 실행 | `server/scripts/start` · `stop` · `autostart` |
+| 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` |
+| 플러그인 설정 | `ClaudeTaskViewer` 폴더에서 `npm run setup` |
+| 플러그인 업로드 | `ClaudeTaskViewer` 폴더에서 `npm run beta` |
 
 ---
 
-## 처음 설정 순서 (한눈에)
+## 처음 설정 순서
 
-크게 **세 덩어리**입니다. 위에서부터 차례로 하면 되고, **A만 먼저 해두고 B·C는 나중에** 해도 됩니다.
+A를 먼저 하고 B·C는 나중에 해도 됩니다.
 
-### A. PC 준비 (한 번만, 약 10분)
+### A. PC 설치
 
-준비물은 Cloudflare 계정 하나뿐입니다. Node.js는 없으면 스크립트가 설치하고, 이미 있으면 그냥 넘어갑니다.
+1. Cloudflare에서 workers.dev 이름을 정하세요. → [4-1](#4-1-cloudflare-계정-준비-한-번-약-3분)
+2. `server/scripts/install.bat` (Windows) / `install.sh` (Linux)를 실행하세요.
+   - Node.js, 토큰, 중계 서버 배포는 자동으로 진행됩니다.
+   - 브라우저가 열리면 Cloudflare에 로그인하고 **Allow**를 누르세요.
+   - 마지막에 나오는 **Relay URL**은 자동 저장됩니다.
+3. Claude Code에 hook을 연결하세요. → [3단계](#3단계-claude-code-hooks-연결)
+4. `server/scripts/start.bat` / `start.sh`를 실행하세요. QR이 나옵니다.
 
-1. **Cloudflare 가입 + workers.dev 이름 정하기** → [4-1](#4-1-cloudflare-계정-준비-한-번-약-3분)
-2. **설치 스크립트 실행** → `server/scripts/install.bat` (Windows) / `install.sh` (Linux)
-   - 알아서 해주는 것: Node.js 확인·설치 → 토큰 생성 → 브라우저로 Cloudflare 로그인 → 중계 서버 배포
-   - 끝나면 **Relay URL**(`https://claude-task-viewer.<이름>.workers.dev`)이 출력됩니다. B에서 씁니다.
-3. **Claude Code에 hook 연결** → [3단계](#3단계-claude-code-hooks-연결)
-4. **서버 켜기** → `server/scripts/start.bat` / `start.sh` (QR이 출력됩니다. C에서 씁니다.)
+### B. 플러그인 설치
 
-### B. 플러그인 만들어서 휴대폰에 설치 (한 번만)
+5. `ClaudeTaskViewer` 폴더에서 터미널을 열고 `npm install`을 실행하세요.
+6. `npm run setup`을 실행하세요.
+   - 앱 ID를 입력하세요. 예: `com.hong.claudetaskviewer` (영어 소문자, 다른 사람과 겹치지 않게)
+   - Relay URL은 Enter를 누르세요. (A-2에서 저장된 값)
+7. `npx evenhub login`을 실행하세요. 처음 한 번은 앱 등록과 테스터 수락이 필요합니다. → [Beta 설치](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+8. `npm run beta`를 실행하세요.
+9. 휴대폰 Even 앱 → Me → Beta tester → **Install**을 누르세요.
 
-5. `ClaudeTaskViewer` 폴더에서 터미널을 열고 `npm install` (처음 한 번, 몇 분 걸려요)
-6. `npm run setup` → 질문 두 개에 답하기 (내 앱 ID, Relay URL — URL은 A-2에서 저장돼 있어서 **Enter만** 누르면 돼요) → [4-4](#4-4-내-설정-적기-env)
-7. `npx evenhub login` → 처음 한 번 앱 등록·테스터 수락 → [Beta 설치](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
-8. `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install → [5단계](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+### C. 연결
 
-### C. 연결 (한 번만)
+10. 플러그인에서 **QR로 연결**을 누르고 A-4의 QR을 스캔하세요.
 
-9. 플러그인에서 **QR로 연결** → A-4에서 나온 QR 스캔. 이제 안경과 휴대폰에 세션이 보입니다.
+### 매일 사용
 
-### 그다음부터는
+- PC에서 `start`를 실행하세요.
+- 부팅 시 자동 실행하려면 `server/scripts/autostart install`을 실행하세요. → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
+- (선택) 휴대폰에서 지시하려면 `server/.env`에 `CTV_REMOTE_CONTROL=1`을 넣고 서버를 재시작한 뒤 새 QR로 다시 연결하세요. → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-선택-기본-꺼짐)
+- (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 앱에서 스위치를 켜세요. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
 
-- PC를 켤 때마다 `start` 실행만 하면 됩니다. 매번 하기 귀찮으면 `server/scripts/autostart` → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
-- (선택) 휴대폰에서 지시 보내기: `server/.env`에 `CTV_REMOTE_CONTROL=1` → 서버 재시작 → 새 QR로 다시 연결 → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-선택-기본-꺼짐)
-- (선택) 음성 입력: `server/whisper/setup` 실행 → 앱에서 스위치 켜기 → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
-| 10 | (선택) 자동 실행 등록: `autostart install` | PC | 실행 스크립트 |
-
-개발 중에는 8번 대신 개발 모드(`npx evenhub qr`)를 쓸 수 있습니다. 그 QR은 **플러그인 화면을 여는 QR**이고, 9번은 **서버에 연결하는 QR**(토큰)이라 서로 다릅니다.
+> 개발 중에는 8~9번 대신 `npx evenhub qr`(플러그인 화면을 여는 QR)을 써도 됩니다. 10번 QR(서버 연결용)과는 다릅니다.
 
 ## 폴더 구조
 
@@ -129,15 +133,16 @@ ClaudeTaskViewer/
 
 ## PC 쪽만 설치하기 (저장소 전체 불필요)
 
-사용자는 **`server/` 폴더만** 있으면 됩니다. 휴대폰 쪽은 Even 앱에서 플러그인을 설치하면 끝입니다.
+PC에는 `server/` 폴더만 있으면 됩니다.
 
-1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
-2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. (그 전에 [Cloudflare 가입](#4-1-cloudflare-계정-준비-한-번-약-3분)만 해두세요. Node.js는 없을 때만 설치하고 있으면 넘어갑니다.)
-3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 `whisper/setup` 실행 — Python이 없으면 자동 설치)
+1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 푸세요.
+2. [Cloudflare에 가입](#4-1-cloudflare-계정-준비-한-번-약-3분)하세요.
+3. `scripts\install.bat` (Windows) / `scripts/install.sh` (Linux)를 실행하세요. Node.js는 자동 설치됩니다.
+4. `scripts\start.bat` / `scripts/start.sh`로 서버를 켜세요.
+5. (선택) 음성 입력: `whisper/setup`을 실행하세요. Python은 자동 설치됩니다.
 
-> Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh whisper/*.sh` 를 한 번 실행하세요.
-
-이 README의 경로 중 `server/`로 시작하는 것은, 압축을 푼 폴더 기준으로는 `server/`를 빼고 읽으면 됩니다.
+> Linux에서 권한 오류가 나면 `chmod +x scripts/*.sh whisper/*.sh`를 실행하세요.
+> zip 기준으로는 README의 `server/` 경로에서 `server/`를 빼고 읽으세요.
 
 ### 서버 zip 만들기 (개발자)
 ```bash
@@ -486,7 +491,7 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 | Linux | `./server/whisper/setup.sh` |
 | Windows (WSL 사용자 포함) | `server\whisper\setup.bat` |
 
-- Python 3.9 이상 필요. `server/whisper/.venv`에 설치되어 시스템을 건드리지 않습니다.
+- Python 3.9 이상이 없으면 자동 설치됩니다. `server/whisper/.venv`에 설치되어 시스템을 건드리지 않습니다.
 - NVIDIA GPU가 있으면 CUDA 라이브러리까지 설치해 **GPU로**, 없거나 실패하면 **CPU로** 자동 전환합니다. 강제하려면 `.env`에 `CTV_WHISPER_DEVICE=cuda` 또는 `cpu`.
 - 모델(약 1.6GB)을 한 번 받고, `server/.env`에 `CTV_STT=1`을 넣습니다. 이후 `start` 스크립트가 음성 서버(127.0.0.1:8789, 외부 비공개)도 같이 켭니다.
 - 원격 제어 스위치(`CTV_REMOTE_CONTROL=1`)도 켜져 있어야 앱에 나타납니다.
