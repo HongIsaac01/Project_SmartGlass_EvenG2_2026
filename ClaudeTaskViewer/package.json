@@ -16,9 +16,11 @@
     "release:server": "node server/release.mjs",
     "manifest": "node tools/manifest.mjs",
     "pack": "node tools/manifest.mjs && npm run build && evenhub pack app.local.json dist -o claude-task-viewer.ehpk",
-    "beta": "node tools/beta.mjs"
+    "beta": "node tools/beta.mjs",
+    "setup": "node tools/setup.mjs"
   },
   "devDependencies": {
+    "@evenrealities/evenhub-cli": "^0.2.0",
     "@vitejs/devtools": "^0.8.3",
     "@vitejs/devtools-rolldown": "^0.8.3",
     "@vitejs/devtools-vite": "^0.8.3",

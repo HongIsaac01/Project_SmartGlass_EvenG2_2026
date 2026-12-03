@@ -31,7 +31,7 @@ echo Setup done. Next:
 echo   1. Start everything:     scripts\start.bat          (prints the pairing QR)
 echo   2. Start at every login: scripts\autostart.bat install   (optional)
 echo   3. Voice input:          whisper\setup.bat          (optional)
-echo   4. Put the Relay URL above in ClaudeTaskViewer\.env and build the plugin (README step 5).
+echo   4. Build the plugin: in ClaudeTaskViewer run  npm run setup  then  npm run beta  (README B).
 popd
 exit /b 0
 

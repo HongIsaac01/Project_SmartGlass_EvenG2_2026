@@ -25,6 +25,46 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 ---
 
+## 시작하기 전에 (요약)
+
+개발자가 아니어도 따라 할 수 있게 정리했어요. **아래 표에 있는 것만 준비하면 나머지는 스크립트가 알아서 합니다.**
+
+### 1. 미리 준비할 것
+
+| 무엇 | 어디서 | 왜 필요해요 |
+|---|---|---|
+| **Claude Code** | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) | 이 앱이 보여주는 대상 (이미 쓰고 있다면 통과) |
+| **Cloudflare 계정** (무료) | [가입하기](https://dash.cloudflare.com/sign-up) | PC와 휴대폰을 이어주는 중계소. 결제 정보·도메인 필요 없음 |
+| **Even 개발자 계정** | [hub.evenrealities.com](https://hub.evenrealities.com/login) | 플러그인을 내 휴대폰에 올리기 위해 (Even 앱 계정으로 로그인) |
+| **Even 앱** (휴대폰) | 앱스토어 / 플레이스토어에서 "Even Realities" | 안경 연결. 앱에서 Hardware → **Enable Developer Mode** 켜기 |
+| **이 저장소 파일** | 이 GitHub 페이지 위쪽 초록색 **Code → Download ZIP** → 압축 풀기 | Git 설치 필요 없음 |
+| Node.js 22+ | [nodejs.org](https://nodejs.org/en/download) (LTS) | **안 깔아도 됩니다.** 설치 스크립트가 없으면 자동 설치, 있으면 건너뜀 |
+| VS Code (선택) | [code.visualstudio.com](https://code.visualstudio.com/) | 명령어 입력 창(터미널)을 편하게 쓰고 싶을 때만 |
+
+### 2. 명령어 입력하는 곳(터미널) 여는 법
+
+README에 나오는 `npm run ...` 같은 명령어는 **터미널**에 붙여넣고 Enter를 누르면 됩니다. 셋 중 편한 걸로 하세요.
+
+- **Windows 탐색기에서 (가장 쉬움)**: 해당 폴더를 연 뒤, 위쪽 주소창을 클릭하고 `powershell` 입력 → Enter. 그 폴더에서 바로 파워셸이 열립니다. (`cmd`로 입력해도 됩니다)
+- **VS Code에서**: 파일 → **폴더 열기** → `ClaudeTaskViewer` 폴더 선택 → 메뉴 보기 → **터미널** (단축키 ``Ctrl + ` ``). 아래쪽에 열리는 창이 터미널입니다.
+- **Linux**: `Ctrl + Alt + T` → `cd 폴더경로`
+
+`.bat` / `.sh` 파일은 **탐색기에서 더블클릭**해도 실행됩니다. 명령어를 몰라도 설치·실행은 더블클릭만으로 됩니다.
+
+> Windows에서 처음 실행할 때 "Windows의 PC 보호" 창이 뜨면 **추가 정보 → 실행**을 누르세요.
+
+### 3. 파일이 어디 있나요
+
+| 하고 싶은 것 | 파일 |
+|---|---|
+| PC 처음 설치 | `server/scripts/install.bat` (Windows) · `install.sh` (Linux) |
+| 서버 켜기 / 끄기 / 부팅 시 자동 실행 | `server/scripts/start` · `stop` · `autostart` (`.bat`/`.sh`) |
+| 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` — **`scripts`가 아니라 `whisper` 폴더**에 있어요 |
+| 플러그인 설정 (앱 ID, 주소) | `ClaudeTaskViewer` 폴더에서 `npm run setup` → 질문에 답하면 저장됨 |
+| 플러그인 휴대폰에 올리기 | `ClaudeTaskViewer` 폴더에서 `npm run beta` |
+
+---
+
 ## 처음 설정 순서 (한눈에)
 
 크게 **세 덩어리**입니다. 위에서부터 차례로 하면 되고, **A만 먼저 해두고 B·C는 나중에** 해도 됩니다.
@@ -42,12 +82,14 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 ### B. 플러그인 만들어서 휴대폰에 설치 (한 번만)
 
-5. `ClaudeTaskViewer/.env`에 내 앱 ID와 A-2의 Relay URL 적기 → [4-4](#4-4-내-설정-적기-env)
-6. `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install → [5단계](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+5. `ClaudeTaskViewer` 폴더에서 터미널을 열고 `npm install` (처음 한 번, 몇 분 걸려요)
+6. `npm run setup` → 질문 두 개에 답하기 (내 앱 ID, Relay URL — URL은 A-2에서 저장돼 있어서 **Enter만** 누르면 돼요) → [4-4](#4-4-내-설정-적기-env)
+7. `npx evenhub login` → 처음 한 번 앱 등록·테스터 수락 → [Beta 설치](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+8. `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install → [5단계](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
 
 ### C. 연결 (한 번만)
 
-7. 플러그인에서 **QR로 연결** → A-4에서 나온 QR 스캔. 이제 안경과 휴대폰에 세션이 보입니다.
+9. 플러그인에서 **QR로 연결** → A-4에서 나온 QR 스캔. 이제 안경과 휴대폰에 세션이 보입니다.
 
 ### 그다음부터는
 
@@ -56,7 +98,7 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 - (선택) 음성 입력: `server/whisper/setup` 실행 → 앱에서 스위치 켜기 → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
 | 10 | (선택) 자동 실행 등록: `autostart install` | PC | 실행 스크립트 |
 
-개발 중에는 6번 대신 개발 모드(`evenhub qr`)를 쓸 수 있습니다. 그 QR은 **플러그인 화면을 여는 QR**이고, 7번은 **서버에 연결하는 QR**(토큰)이라 서로 다릅니다.
+개발 중에는 8번 대신 개발 모드(`npx evenhub qr`)를 쓸 수 있습니다. 그 QR은 **플러그인 화면을 여는 QR**이고, 9번은 **서버에 연결하는 QR**(토큰)이라 서로 다릅니다.
 
 ## 폴더 구조
 
@@ -276,11 +318,14 @@ CTV_AGENT_SECRET=<위에서 입력한 비밀값>
 
 ### 4-4. 내 설정 적기 (`.env`)
 
-`app.json`은 **공용 템플릿**이라 직접 고치지 않습니다. 내 값은 `ClaudeTaskViewer/.env`에 적습니다.
+`app.json`은 **공용 템플릿**이라 직접 고치지 않습니다. 내 값은 `ClaudeTaskViewer/.env`에 들어갑니다. **직접 파일을 만들 필요 없이** 아래 명령으로 질문에 답하면 저장됩니다. (`npm run beta`도 설정이 비어 있으면 이 질문을 먼저 띄웁니다.)
 
 ```bash
-cp .env.example .env
+npm run setup
 ```
+
+결과로 만들어지는 `.env` 내용(직접 편집해도 됩니다):
+
 ```ini
 CTV_PACKAGE_ID=com.yourname.claudetaskviewer                       # 내 앱 ID (전 세계에서 유일, 소문자 역도메인)
 CTV_RELAY_ORIGINS=https://claude-task-viewer.yourname.workers.dev   # 4-2에서 나온 Relay URL
@@ -322,9 +367,9 @@ evenhub qr --url "http://<PC의 IP>:5173"     # 나온 QR을 Even 앱으로 스�
 
 **처음 한 번**
 1. [hub.evenrealities.com](https://hub.evenrealities.com/login)에서 개발자 계정을 만들고, 휴대폰 Even 앱에서 Developer Mode를 켭니다 (Hardware → Enable Developer Mode).
-2. `evenhub login`
-3. `npm run pack` 후 `evenhub create claude-task-viewer.ehpk` 로 앱을 등록합니다.
-4. 나를 테스터로 추가: `evenhub testers add <내 Even 계정 이메일>` → **초대 메일에서 수락** (상태가 Active여야 함).
+2. `npx evenhub login` (Even 개발자 계정으로 로그인)
+3. `npm run pack` 후 `npx evenhub create claude-task-viewer.ehpk` 로 앱을 등록합니다.
+4. 나를 테스터로 추가: `npx evenhub testers add <내 Even 계정 이메일>` → **초대 메일에서 수락** (상태가 Active여야 함).
 
 **설치 / 업데이트 (매번)**
 ```bash

@@ -40,5 +40,5 @@ Setup done. Next:
   1. Start everything:       ./scripts/start.sh        (prints the pairing QR)
   2. Start at every boot:    ./scripts/autostart.sh install   (optional)
   3. Voice input:            ./whisper/setup.sh        (optional)
-  4. Put the Relay URL above in ClaudeTaskViewer/.env and build the plugin (README step 5).
+  4. Build the plugin: in ClaudeTaskViewer run  npm run setup  then  npm run beta  (README B).
 EOF2
