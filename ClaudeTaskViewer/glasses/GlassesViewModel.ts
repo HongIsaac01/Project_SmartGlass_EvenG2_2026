@@ -4,9 +4,11 @@ import type { RelayViewModel } from '../app/core/RelayViewModel'
 import type { Recorder } from '../app/core/recorder'
 
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
-const MAX_ITEMS = 20 // list container limit
+// Shown on each list row next to the icon, so no separate legend is needed.
+const LABEL: Record<Status, string> = { idle: 'idle', working: 'working', waiting: 'needs you', done: 'done', ended: 'closed' }
+const LIST_ROWS = 4 // rows visible in the 168 px list: the firmware only moves the highlight over visible rows
 const ROW_CHARS = 60 // list item limit is 64
-const TEXT_LINES = 7 // lines that fit the text area (576 x 208)
+const TEXT_LINES = 4 // lines that fit the text area (576 x 120)
 const LINE_WIDTH = 46 // ~ASCII chars per line; wide (Korean) chars count double
 
 export type Side = 'L' | 'R' | undefined // undefined: firmware did not say which temple
@@ -39,17 +41,19 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
 export function detailScreen(s: Session, note = ''): GlassesState {
   const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${note ? `\n${note}` : ''}\n━━━━━━━━━━━━━━━━`
   const log = tail(s.lines, TEXT_LINES - head.split('\n').length)
-  return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: ['● R tap: speak  ·  R double: cancel', '◀ L tap: session list'] }
+  return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: ['● R tap: speak  ·  R hold: cancel task', '◀ L tap: session list'] }
 }
 
 const NEW_ROW = '+ New session'
-// Open sessions first, ended ones (window closed) last.
-const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number(b.status === 'ended')
+// Open sessions first (newest first), ended ones (window closed) last.
+const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number(b.status === 'ended') || b.updatedAt - a.updatedAt
 
 // Glasses screen: maps temple gestures to actions; knows nothing about the SDK.
 // Left temple = navigation, right temple = act. When the side is unknown, the highlighted row decides.
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' | 'new' = 'list'
+  private page = 0 // session list page (older sessions further down)
+  private rowActions: (() => void)[] = [] // what each visible list row does
   private overlay: GlassesState | null = null // recording / transcribing screen
   private selectedId: string | null = null
   private sessions: Session[] = []
@@ -92,16 +96,30 @@ export class GlassesViewModel extends Observable<GlassesState> {
     }
     this.view = 'list'
     const waiting = this.approvals.length ? `! ${this.approvals.length} approval waiting - open a session\n` : ''
-    const overview = this.sessions.slice(0, 5).map(x => `${ICON[x.status]} ${x.name}`).join('\n')
+    // Paged: the firmware only moves over visible rows, so "Older"/"Newer" rows flip pages.
+    const rows: [string, () => void][] = []
+    const per = LIST_ROWS - 2 // room for the New/Newer row and the Older row
+    const pages = Math.max(1, Math.ceil(this.sessions.length / per))
+    this.page = Math.min(this.page, pages - 1)
+    rows.push(this.page === 0 ? [NEW_ROW, () => this.openNew()] : ['▲ Newer sessions', () => { this.page--; this.sync() }])
+    const start = this.page * per
+    this.sessions.slice(start, start + per).forEach((x, i) =>
+      rows.push([`${ICON[x.status]} ${LABEL[x.status]} · ${x.name}`.slice(0, ROW_CHARS), () => this.open(start + i)]))
+    if (this.page < pages - 1) rows.push(['▼ Older sessions', () => { this.page++; this.sync() }])
+    this.rowActions = rows.map(r => r[1])
+    const more = pages > 1 ? `  (page ${this.page + 1}/${pages})` : ''
     this.set({
-      text: `Claude sessions (${this.sessions.length})  ·  swipe + L tap below\n━━━━━━━━━━━━━━━━\n${waiting}${overview || 'No sessions yet: start one below.'}${note ? `\n${note}` : ''}`,
-      items: [NEW_ROW, ...this.sessions.slice(0, MAX_ITEMS - 1).map(x => `${ICON[x.status]} ${x.name}`.slice(0, ROW_CHARS))],
+      text: `Claude sessions${more}\n${waiting}${note || 'Swipe, then L tap to open'}`,
+      items: rows.map(r => r[0]),
     })
   }
 
   // index: list row the firmware had highlighted (undefined if only a side event arrived).
   input(g: Gesture, side: Side, index?: number) {
-    if (g === 'hold' || g === 'release' || g === 'up' || g === 'down') return // swipes move the list in firmware
+    // Right long press on an open session = cancel the running task (double-tap is the OS-style exit on the list,
+    // so cancel gets its own gesture). Swipes move the list in firmware.
+    if (g === 'hold') return void (side !== 'L' && this.view === 'detail' && this.selected && !this.holding && this.cancelTask())
+    if (g === 'release' || g === 'up' || g === 'down') return
     const row = index ?? (side === 'L' ? 1 : 0)
     if (this.holding) { // recording: tap = send, double-tap or the Discard row = discard
       if (g === 'double' || (side === undefined && row === 1)) void this.discardRecording()
@@ -115,13 +133,12 @@ export class GlassesViewModel extends Observable<GlassesState> {
     }
     if (this.view === 'new' || (this.view === 'detail' && this.selected)) {
       const back = side ? side === 'L' : row === 1
-      if (g === 'double') return back ? this.openList() : this.view === 'new' ? undefined : void this.cancelTask()
+      if (g === 'double') return back ? this.openList() : undefined // right double-tap does nothing here (never exits)
       return back ? this.openList() : void this.holdStart()
     }
     // session list: tap opens the highlighted row, right double-tap exits
     if (g === 'double') return side === 'L' ? undefined : this.exitApp() // root page: system exit confirmation
-    if (row === 0) return this.openNew()
-    this.open(row - 1)
+    this.rowActions[row]?.()
   }
 
   private async decide(id: string, allow: boolean) {
@@ -131,7 +148,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
 
   openNew() { this.view = 'new'; this.sync() }
 
-  openList() { this.view = 'list'; this.sync() }
+  openList() { this.view = 'list'; this.page = 0; this.sync() }
 
   open(index: number) {
     const s = this.sessions[index]
