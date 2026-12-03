@@ -1,9 +1,9 @@
+.dev.vars
 .relay.pid
-.whisper.pid
-relay.log
-whisper.log
 .venv/
+.whisper.pid
+.wrangler/
 __pycache__/
 node_modules/
-.tunnel.pid
-tunnel.log
+relay.log
+whisper.log

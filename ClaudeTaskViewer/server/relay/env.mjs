@@ -1,8 +1,16 @@
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 export const ENV_PATH = fileURLToPath(new URL('../.env', import.meta.url))
 
-// Loads ClaudeTaskViewer/.env regardless of cwd; real env vars win.
+// Loads server/.env regardless of cwd; real env vars win.
 export function loadEnv() {
   try { process.loadEnvFile(ENV_PATH) } catch (e) { if (e.code !== 'ENOENT') throw e }
+}
+
+// Sets KEY=value in server/.env (replacing an existing line), keeps everything else.
+export function setEnv(key, value) {
+  const lines = existsSync(ENV_PATH) ? readFileSync(ENV_PATH, 'utf8').split(/\r?\n/).filter(Boolean) : []
+  const rest = lines.filter(l => !l.startsWith(`${key}=`))
+  writeFileSync(ENV_PATH, [...rest, `${key}=${value}`].join('\n') + '\n', { mode: 0o600 })
 }

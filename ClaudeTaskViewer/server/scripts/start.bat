@@ -1,5 +1,5 @@
 @echo off
-rem Start relay (background, minimized) + Cloudflare Tunnel, then print the pairing QR. Windows.
+rem Start relay (background, minimized), then print the pairing QR. Windows.
 rem Usage: scripts\start.bat [--no-qr]    Requires Node.js 22+ on Windows. WSL users: run this from Windows.
 setlocal
 pushd "%~dp0.." || exit /b 1
@@ -26,13 +26,6 @@ findstr /B /C:"CTV_STT=1" .env >nul 2>nul && (
   )
 )
 
-set TUNNEL_OK=
-where cloudflared >nul 2>nul && findstr /B /C:"CTV_TUNNEL_HOSTNAME=" .env >nul 2>nul && set TUNNEL_OK=1
-if defined TUNNEL_OK (
-  powershell -NoProfile -ExecutionPolicy Bypass -File tunnel\tunnel.ps1 start
-) else (
-  echo Tunnel not set up - skipping. Run scripts\install.bat or tunnel\tunnel.ps1 setup.
-)
 
 if /I not "%~1"=="--no-qr" node relay\qr.mjs
 popd

@@ -3,11 +3,11 @@
 PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대폰에서 실시간으로 보는** Even Hub 플러그인입니다.
 
 ```
-[PC: Claude Code] --hooks--> [PC: 중계 서버 :8788] <--HTTPS 터널(Cloudflare Tunnel)-- [휴대폰: Even 앱 > 이 플러그인] --> [안경]
+[PC: Claude Code] --hooks--> [PC: 중계 서버] ==WebSocket(밖으로 연결)==> [내 Cloudflare Worker] <==WebSocket== [휴대폰: Even 앱 > 이 플러그인] --> [안경]
 ```
 
 - **중계 서버**: PC에서 실행하는 작은 Node 서버입니다. Claude Code가 보낸 이벤트를 모아 두었다가 플러그인에 실시간으로 보냅니다.
-- **터널**: PC의 중계 서버를 **내 도메인 주소**(예: `https://ctv.example.com`)로 외부에 공개합니다(Cloudflare Tunnel). 휴대폰이 집 밖이나 LTE에 있어도 접속할 수 있습니다.
+- **클라우드 중계 (Cloudflare Worker)**: 내 Cloudflare 계정에 배포하는 작은 중계소입니다. PC와 휴대폰이 둘 다 **밖으로** 접속해서 만나므로 포트포워딩·도메인이 필요 없고, 주소는 `https://claude-task-viewer.<내이름>.workers.dev`로 고정입니다. Durable Objects + Hibernation으로 **무료 플랜** 안에서 동작합니다.
 - **플러그인**: Even 앱 안에서 실행됩니다. 휴대폰 화면에는 설정과 세션 목록을, 안경에는 세션 목록과 실시간 작업 로그를 보여줍니다.
 - **토큰**: 중계 서버에 아무나 접속하지 못하게 하는 비밀번호입니다. **직접 만드는 값이며, 어디서 발급받는 것이 아닙니다.** 보기 토큰과 제어 토큰 두 개가 있습니다.
 - **원격 제어 (선택, 기본 꺼짐)**: 휴대폰에서 지시를 보내면 PC의 같은 세션이 이어서 작업하고, 위험한 도구는 안경 탭으로 허용/거부합니다.
@@ -29,11 +29,11 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 | # | 할 일 | 어디서 | 자세히 |
 |---|---|---|---|
-| 1 | **설치 스크립트 실행**: `server/scripts/install.bat`(Windows) 또는 `install.sh`(Linux) → Node.js, cloudflared, 토큰, 터널까지 자동 | PC | 준비물, 4단계 |
+| 1 | **설치 스크립트 실행**: `server/scripts/install.bat`(Windows) 또는 `install.sh`(Linux) → Node.js, 토큰, Cloudflare 로그인, Worker 배포까지 자동 | PC | 준비물, 4단계 |
 | 2 | 서버 켜기: `server/scripts/start.sh` 또는 `start.bat` → 토큰 자동 생성 | PC | 2단계, 실행 스크립트 |
 | 3 | Claude Code hooks 설정에 `hook.mjs` 경로 넣기 | PC | 3단계 |
-| 4 | 설치 마지막에 나온 터널 주소(`https://ctv.내도메인`) 확인 | PC | 4단계 |
-| 5 | `ClaudeTaskViewer/.env`에 내 앱 ID와 터널 주소 적기 | PC | 4-4 |
+| 4 | 설치 마지막에 나온 Relay URL(`https://claude-task-viewer.….workers.dev`) 확인 | PC | 4단계 |
+| 5 | `ClaudeTaskViewer/.env`에 내 앱 ID와 Relay URL 적기 | PC | 4-4 |
 | 6 | 플러그인 설치: `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install (처음엔 앱 등록·테스터 수락 필요) | PC → 휴대폰 | 5단계 |
 | 7 | 플러그인에서 **QR로 연결** → 서버가 출력한 QR 스캔 (토큰 자동 입력) | 휴대폰 | 5단계 |
 | 8 | (선택) 원격 제어: `server/.env`에 `CTV_REMOTE_CONTROL=1` → 서버 재시작 → 새 QR로 다시 연결 | PC → 휴대폰 | 원격 제어 |
@@ -54,7 +54,7 @@ ClaudeTaskViewer/
   server/     내 PC에서 도는 것들 (플러그인에 포함되지 않음)
     relay/      중계 서버, Claude Code hook, 토큰·QR 도구, hooks 설정 예시
     scripts/    켜기 / 끄기 / 자동 실행 (sh, bat)
-    tunnel/     Cloudflare Tunnel (sh, ps1)
+    worker/     클라우드 중계 (Cloudflare Worker + Durable Object) 코드와 배포 스크립트
     whisper/    음성 인식 추가 설치 (선택, 기본 설치에 미포함)
     .env        토큰과 설정 (자동 생성, git 제외)
 ```
@@ -66,10 +66,10 @@ ClaudeTaskViewer/
 사용자는 **`server/` 폴더만** 있으면 됩니다. 휴대폰 쪽은 Even 앱에서 플러그인을 설치하면 끝입니다.
 
 1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
-2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. Node.js와 cloudflared가 없으면 설치하고, 토큰을 만들고, Cloudflare 로그인 → 터널 생성까지 이어서 진행합니다.
+2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. Node.js가 없으면 설치하고, 토큰을 만들고, Cloudflare 로그인 → Worker 배포까지 이어서 진행합니다.
 3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 Python 3.9 이상 + `whisper/setup`)
 
-> Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh tunnel/*.sh whisper/*.sh` 를 한 번 실행하세요.
+> Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh whisper/*.sh` 를 한 번 실행하세요.
 
 이 README의 경로 중 `server/`로 시작하는 것은, 압축을 푼 폴더 기준으로는 `server/`를 빼고 읽으면 됩니다.
 
@@ -85,8 +85,8 @@ npm run release:server          # → release/claude-task-viewer-server-<버전>
 
 ## 준비물
 
-- **Cloudflare 계정 + Cloudflare에 연결된 내 도메인** (계정은 무료, 도메인은 직접 구입). 도메인이 Cloudflare DNS를 쓰고 있어야 합니다.
-- Node.js 22 이상과 cloudflared — **설치 스크립트가 자동으로 설치**합니다. 직접 받으려면: [Node.js](https://nodejs.org/en/download) · [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)
+- **Cloudflare 계정** ([무료 가입](https://dash.cloudflare.com/sign-up)). 도메인은 필요 없습니다.
+- Node.js 22 이상 — **설치 스크립트가 자동으로 설치**합니다. 직접 받으려면: [Node.js](https://nodejs.org/en/download). Worker 배포 도구(wrangler)는 설치 없이 `npx`로 실행됩니다.
 - Windows에서 Claude Code hook을 쓰려면 Windows에도 Node가 있어야 합니다(설치 스크립트가 설치).
 - Even 앱이 설치된 휴대폰, Even G2 안경 (개발 중에는 `evenhub-simulator`로 대체 가능)
 
@@ -119,8 +119,8 @@ npm run token:rotate
 ### 토큰 취급 주의
 
 - `.env`는 `.gitignore`에 들어 있습니다. **커밋하거나 채팅, 스크린샷으로 공유하지 마세요.**
-- 터널 주소는 인터넷에 공개되어 있습니다. 토큰이 이 서버의 유일한 잠금장치입니다.
-- 플러그인은 SSE 연결 주소에 `?token=`을 붙여 인증합니다. 브라우저 `EventSource`가 별도 인증 헤더를 지원하지 않기 때문입니다. 그래서 프록시 로그 등에 토큰이 남을 수 있습니다. 이상하면 바로 교체하세요.
+- Worker 주소는 인터넷에 공개되어 있습니다. 토큰(휴대폰)과 연결 비밀값(PC, `CTV_AGENT_SECRET`)이 잠금장치입니다.
+- 플러그인은 WebSocket 연결 주소에 `?token=`을 붙여 인증합니다(브라우저 WebSocket은 인증 헤더를 못 붙입니다). Worker는 토큰 원문이 아니라 **해시만** 보관합니다. 이상하면 바로 교체하세요(`npm run token:rotate` → 서버 재시작 → QR 다시 찍기).
 
 ---
 
@@ -132,7 +132,7 @@ npm run relay
 ```
 
 - 기본 포트는 **8788**입니다. 8787은 다른 개발 도구와 자주 겹쳐서 피했습니다.
-- 포트를 바꾸려면 `server/.env`에 `PORT=9000`처럼 추가하세요. 바꾼다면 hook용 `CTV_RELAY_URL`과 터널 실행 시의 `PORT`도 같은 값으로 맞춰야 합니다.
+- 포트를 바꾸려면 `server/.env`에 `PORT=9000`처럼 추가하세요. 바꾼다면 hook용 `CTV_RELAY_URL`도 같은 포트로 맞춰야 합니다. 이 포트는 PC 안에서만 쓰입니다(휴대폰은 Worker로 접속).
 - 서버는 세션 정보를 **메모리에만** 저장합니다. 재시작하면 목록이 비워집니다. 플러그인은 마지막 상태를 휴대폰에 저장해 두므로 화면이 바로 사라지지는 않습니다.
 - 동작 확인:
   ```bash
@@ -171,47 +171,44 @@ curl -sN -m 2 "http://localhost:8788/events?token=$(grep ^CTV_TOKEN= server/.env
 
 ---
 
-## 4단계: 터널 열기 (Cloudflare Tunnel)
+## 4단계: 클라우드 중계 배포 (Cloudflare Worker, 무료)
 
-Cloudflare Tunnel은 PC의 중계 서버를 **내 도메인의 고정 HTTPS 주소**로 인터넷에 공개합니다. 공유기 포트포워딩이 필요 없고, 휴대폰에는 아무것도 설치하지 않습니다. 주소가 고정이라 플러그인 허용 목록에 한 번만 넣으면 됩니다.
+PC와 휴대폰이 직접 연결되지 않고, **내 Cloudflare 계정의 Worker**에서 만납니다. 둘 다 밖으로 접속하므로 공유기 설정·도메인·터널 프로그램이 필요 없습니다.
 
-> 도메인 없이 쓰는 임시 터널(`trycloudflare.com`)은 실행할 때마다 주소가 바뀌어서 이 앱에는 맞지 않습니다.
+```
+PC 중계 서버 ──(밖으로 WebSocket, 비밀값)──▶ Worker ◀──(WebSocket, 토큰)── 휴대폰 플러그인
+```
+
+- 주소: `https://claude-task-viewer.<내 workers.dev 이름>.workers.dev` (고정)
+- **무료 플랜**으로 충분합니다. 연결은 [WebSocket Hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)을 써서, 메시지가 없을 때는 실행 시간이 차감되지 않습니다. 무료 한도(하루 요청 10만·실행 13,000 GB-s)를 넘으면 요금이 아니라 그날 오류가 납니다 — [요금 안내](https://developers.cloudflare.com/durable-objects/platform/pricing/).
+- Worker는 세션 내용을 **저장하지 않고** 전달만 합니다. 저장하는 것은 토큰의 해시뿐입니다.
 
 ### 4-1. 준비 (한 번)
-1. [Cloudflare 가입](https://dash.cloudflare.com/sign-up) (무료)
-2. 도메인을 Cloudflare에 추가하고 네임서버를 Cloudflare로 바꿉니다: [도메인 추가 방법](https://developers.cloudflare.com/fundamentals/setup/manage-domains/add-site/). 도메인이 없다면 [Cloudflare Registrar](https://www.cloudflare.com/products/registrar/) 등에서 구입합니다.
-3. 터널에 쓸 하위 주소를 정합니다. 예: `ctv.example.com` (미리 만들 필요 없음, 스크립트가 만듭니다)
+[Cloudflare 무료 가입](https://dash.cloudflare.com/sign-up)만 하면 됩니다.
 
 ### 4-2. 설치 스크립트로 한 번에 (추천)
 
 | OS | 실행 |
 |---|---|
-| **Windows** (WSL 사용자 포함, Windows에서 실행) | `server\scripts\install.bat ctv.example.com` |
-| **Linux** | `./server/scripts/install.sh ctv.example.com` |
+| **Windows** (WSL 사용자 포함, Windows에서 실행) | `server\scripts\install.bat` |
+| **Linux** | `./server/scripts/install.sh` |
 
 스크립트가 하는 일:
 1. Node.js 22+ 설치 (Windows: winget, Linux: NodeSource — sudo 필요)
-2. cloudflared 설치 (Windows: winget, Linux: 공식 바이너리를 `~/.local/bin`에)
-3. 서버 패키지 설치, 토큰 생성
-4. **브라우저가 열리면 Cloudflare에 로그인하고 도메인을 선택** → 터널 생성 → `ctv.example.com`이 터널을 가리키도록 DNS 자동 등록
-5. `server/.env`에 터널 이름과 주소 저장
+2. 서버 패키지 설치, 토큰 생성
+3. **브라우저가 열리면 Cloudflare에 로그인** → Worker 배포 (처음이면 workers.dev 이름을 정하라고 할 수 있습니다)
+4. PC 연결용 비밀값을 Worker에 등록하고, `server/.env`에 `CTV_WORKER_URL`과 `CTV_AGENT_SECRET` 저장
 
-마지막에 `Relay URL: https://ctv.example.com`이 출력됩니다. 이 주소를 4-4에서 씁니다.
+마지막에 `Relay URL: https://claude-task-viewer.….workers.dev`가 출력됩니다. 이 주소를 4-4에서 씁니다.
 
-### 4-3. 터널 따로 다루기
-평소에는 `start`/`stop` 스크립트가 터널도 함께 켜고 끕니다. 직접 다룰 때:
-
+### 4-3. Worker만 다시 배포하기
+코드를 업데이트했거나 처음 배포가 실패했을 때:
 ```bash
-./server/tunnel/tunnel.sh setup ctv.example.com   # Linux: 최초 설정 (install.sh가 이미 해줌)
-./server/tunnel/tunnel.sh start | stop | status
+cd server && npm run deploy        # = node worker/deploy.mjs (다시 실행해도 안전)
 ```
-```powershell
-powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 setup ctv.example.com   # Windows
-powershell -ExecutionPolicy Bypass -File server\tunnel\tunnel.ps1 start   # stop / status
-```
-
-- 확인: 휴대폰 브라우저에서 `https://ctv.example.com/events?token=틀린값` → `unauthorized`가 나오면 터널과 중계 서버 모두 정상입니다.
-- 로그는 `server/tunnel.log`에 쌓입니다. Cloudflare 로그인 정보는 `~/.cloudflared/`(Windows: `%USERPROFILE%\.cloudflared\`)에 저장됩니다.
+- 서버를 켜면 터미널에 `cloud relay connected: https://…workers.dev`가 나오면 정상입니다.
+- 확인: 브라우저로 Worker 주소를 열면 `Claude Task Viewer relay is running.`이 보입니다.
+- Worker를 지우려면 Cloudflare 대시보드 → Workers & Pages → `claude-task-viewer` → 삭제.
 
 ### 4-4. 내 설정 적기 (`.env`)
 
@@ -222,7 +219,7 @@ cp .env.example .env
 ```
 ```ini
 CTV_PACKAGE_ID=com.yourname.claudetaskviewer                       # 내 앱 ID (전 세계에서 유일, 소문자 역도메인)
-CTV_RELAY_ORIGINS=https://ctv.example.com,http://localhost:8788       # 첫 번째 = 앱이 접속할 주소 (4-2에서 나온 터널 주소)
+CTV_RELAY_ORIGINS=https://claude-task-viewer.yourname.workers.dev   # 4-2에서 나온 Relay URL
 ```
 
 - 패키징할 때 `app.json` + `.env` → **`app.local.json`**이 자동 생성되고, 이 파일이 패키지에 들어갑니다. `.env`와 `app.local.json`은 git에 올라가지 않으므로, **내 주소가 공개 저장소에 실수로 올라갈 일이 없습니다.**
@@ -308,12 +305,12 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 
 ## 실행 스크립트 (켜기 / 끄기 / 자동 실행)
 
-`server/scripts/` 폴더에 있습니다. 모두 중계 서버와 터널을 함께 다룹니다.
+`server/scripts/` 폴더에 있습니다. 중계 서버를 켜면 클라우드 중계(Worker)에 자동으로 연결됩니다.
 
 | 동작 | Linux | Windows (WSL 사용자 포함) |
 |---|---|---|
-| 켜기 (백그라운드 실행 + 터널 + QR 출력) | `./server/scripts/start.sh` | `server\scripts\start.bat` |
-| 끄기 (중계 서버 + 터널 종료) | `./server/scripts/stop.sh` | `server\scripts\stop.bat` |
+| 켜기 (백그라운드 실행 + QR 출력) | `./server/scripts/start.sh` | `server\scripts\start.bat` |
+| 끄기 (중계 서버 + 음성 서버 종료) | `./server/scripts/stop.sh` | `server\scripts\stop.bat` |
 | 자동 실행 등록 (부팅/로그인 시) | `./server/scripts/autostart.sh install` | `server\scripts\autostart.bat install` |
 | 자동 실행 해제 | `./server/scripts/autostart.sh uninstall` | `server\scripts\autostart.bat uninstall` |
 
@@ -402,23 +399,23 @@ npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 �
 
 | 증상 | 확인할 것 |
 |---|---|
-| 휴대폰 배지가 계속 `다시 연결 중` | ① 중계 서버가 켜져 있는지 ② `tunnel status` ③ 서버 주소 오타 ④ `app.json` 허용 목록에 주소가 있는지 (변경 후 재패키징했는지) |
+| 휴대폰 배지가 계속 `다시 연결 중` | ① `.env`의 `CTV_RELAY_ORIGINS`가 Worker 주소인지(변경 후 다시 패키징했는지) ② 브라우저로 Worker 주소가 열리는지 ③ 토큰을 교체했다면 QR을 다시 찍었는지 |
 | `연결됨`인데 세션이 안 보임 | hook 미설정. settings.json 경로와 `hook.mjs` 절대 경로 확인. 3단계 확인 명령 실행 |
 | 토큰이 틀렸다고 나오거나 바로 끊김 | `.env`의 토큰과 휴대폰에 입력한 토큰이 같은지. 교체 후 서버를 재시작했는지 |
 | `EADDRINUSE :8788` | 이미 중계 서버가 실행 중이거나 다른 프로그램이 사용 중. `server/.env`에 `PORT=다른번호` |
 | `CTV_TOKEN missing` | `npm run token` 실행 |
 | Windows Claude Code에서 hook 동작 안 함 | Windows에 Node 설치 여부 (`node -v`), 경로에 `\` 대신 `/` 사용 |
 | WSL의 Claude Code hook이 서버에 닿지 않음 | Windows 방화벽이 WSL에서 오는 8788 접속을 막는지 확인. 또는 `server/.env`에 `CTV_RELAY_URL=http://<Windows IP>:8788` 지정 |
-| 터널이 안 켜짐 (`tunnel.log`에 오류) | `tunnel setup`을 했는지, Cloudflare 대시보드에서 도메인이 Active인지, DNS에 `ctv` 레코드가 생겼는지 |
+| "PC가 꺼져 있거나…" 안내가 뜸 | PC에서 `start` 실행 여부, 서버 로그에 `cloud relay connected`가 있는지. 없으면 `npm run deploy` 다시 실행 |
 | 안드로이드에서 잠금 후 목록이 멈춤 | 정상 동작입니다. 앱이 다시 열리면 자동으로 재연결되고 최신 상태를 받아옵니다 |
 
 ---
 
 ## 보안 메모
 
-- 터널 주소는 공개 인터넷에 노출됩니다. 보호 수단은 **토큰뿐**이므로 길고 랜덤한 값(기본 생성기 사용)을 유지하세요.
+- Worker 주소는 공개 인터넷에 있습니다. 보호 수단은 **토큰과 PC 비밀값**이므로 기본 생성기가 만든 긴 값을 유지하세요.
 - hook은 프롬프트 앞부분, 실행한 명령, 파일 경로를 중계 서버로 보냅니다. 민감한 작업 내용이 휴대폰과 안경에 표시될 수 있습니다.
-- 사용하지 않을 때는 `tunnel stop`으로 공개를 끄는 것을 권장합니다.
+- PC에서 서버를 끄면(`stop`) 휴대폰에서는 아무 데이터도 볼 수 없습니다.
 
 ## 개발
 

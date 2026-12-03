@@ -12,7 +12,7 @@ const { version } = JSON.parse(readFileSync(join(SERVER, 'package.json'), 'utf8'
 const NAME = `claude-task-viewer-server-${version}`
 
 // Never ship local state: tokens, logs, pids, venvs, installed deps.
-const EXCLUDE = /(^|[\\/])(\.env(?!\.example)|\.relay\.pid|\.whisper\.pid|relay\.log|whisper\.log|\.venv|node_modules|__pycache__|release\.mjs)$/
+const EXCLUDE = /(^|[\\/])(\.env(?!\.example)|\.relay\.pid|\.whisper\.pid|relay\.log|whisper\.log|\.venv|node_modules|__pycache__|\.wrangler|\.dev\.vars|release\.mjs)$/
 
 const stage = join(OUT_DIR, NAME)
 rmSync(stage, { recursive: true, force: true })

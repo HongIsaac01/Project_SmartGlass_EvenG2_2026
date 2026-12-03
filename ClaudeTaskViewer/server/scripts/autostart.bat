@@ -8,6 +8,6 @@ if /I "%~1"=="uninstall" (
   exit /b
 )
 schtasks /create /tn %TASK% /sc onlogon /rl limited /f /tr "cmd /c \"\"%~dp0start.bat\" --no-qr\"" || exit /b 1
-echo Autostart installed: relay + tunnel start at every login.
+echo Autostart installed: relay starts at every login.
 echo Remove with: scripts\autostart.bat uninstall
 call "%~dp0start.bat"

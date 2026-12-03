@@ -15,7 +15,7 @@ case "${1:-install}" in
     mkdir -p "$(dirname "$UNIT")"
     cat > "$UNIT" <<EOF
 [Unit]
-Description=Claude Task Viewer relay + tunnel
+Description=Claude Task Viewer relay
 After=network-online.target
 
 [Service]

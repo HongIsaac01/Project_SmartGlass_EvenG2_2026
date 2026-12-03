@@ -1,11 +1,10 @@
 #!/usr/bin/env bash
-# Start relay (background) + Cloudflare Tunnel, then print the pairing QR. Linux.
+# Start relay (background; it connects to your cloud relay), then print the pairing QR. Linux.
 # Usage: ./scripts/start.sh [--no-qr]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PORT="${PORT:-8788}"
 PID_FILE=.relay.pid
-export PATH="$HOME/.local/bin:$PATH"   # cloudflared installed by install.sh (also for systemd)
 
 [ -d node_modules ] || npm install --omit=dev --no-audit --no-fund   # first run: QR dependency
 [ -f .env ] || node relay/token.mjs >/dev/null   # first run: create token
@@ -33,10 +32,5 @@ if grep -q '^CTV_STT=1' .env 2>/dev/null; then
   fi
 fi
 
-if command -v cloudflared >/dev/null && grep -q '^CTV_TUNNEL_HOSTNAME=' .env 2>/dev/null; then
-  PORT="$PORT" ./tunnel/tunnel.sh start || echo "Tunnel failed; relay is still running locally." >&2
-else
-  echo "Tunnel not set up — skipping (run scripts/install.sh or tunnel/tunnel.sh setup)."
-fi
 
 [ "${1:-}" = "--no-qr" ] || node relay/qr.mjs || true

@@ -5,7 +5,7 @@ import { execSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 
 const run = cmd => { console.log(`\n$ ${cmd}`); execSync(cmd, { stdio: 'inherit' }) }
-const placeholder = /YOUR-|example\.com|com\.example\./
+const placeholder = /YOUR-|yourname|example\.com|com\.example\./
 
 run('node tools/manifest.mjs')
 const m = JSON.parse(readFileSync('app.local.json', 'utf8'))

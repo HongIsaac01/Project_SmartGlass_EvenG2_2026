@@ -1,4 +1,4 @@
-import { connectRelay, controlCall } from './relayClient'
+import { type RelayConnection, connectRelay, toBase64 } from './relayClient'
 import { type Approval, type Caps, type ConnState, type Session, byRecent } from './session'
 import type { Storage } from './storage'
 import type { Pairing } from './pairing'
@@ -17,7 +17,7 @@ export interface RelayState {
 
 // Shared state for every screen: relay connection, sessions, approvals, and control actions.
 export class RelayViewModel extends Observable<RelayState> {
-  private disconnect: (() => void) | null = null
+  private conn: RelayConnection | null = null
   private saveTimer = 0
   private storage: Storage
 
@@ -38,8 +38,8 @@ export class RelayViewModel extends Observable<RelayState> {
     if (!this.state.url) return this.start()
     this.set({ token, control, notice: undefined })
     this.storage.saveRelay(token, control)
-    this.disconnect?.()
-    this.disconnect = connectRelay(this.state.url, token, {
+    this.conn?.close()
+    this.conn = connectRelay(this.state.url, token, control, {
       sessions: update => {
         this.set({ sessions: byRecent(update(this.state.sessions)) })
         clearTimeout(this.saveTimer)
@@ -48,6 +48,7 @@ export class RelayViewModel extends Observable<RelayState> {
       approvals: approvals => this.set({ approvals }),
       caps: caps => this.set({ caps }),
       state: conn => this.set({ conn }),
+      pcOnline: online => this.set({ notice: online ? undefined : 'PC가 꺼져 있거나 서버가 실행 중이 아니에요. PC에서 start를 실행하세요.' }),
     })
   }
 
@@ -63,18 +64,19 @@ export class RelayViewModel extends Observable<RelayState> {
   notify(notice: string | undefined) { this.set({ notice }) }
 
   async sendPrompt(sessionId: string, text: string): Promise<boolean> {
-    return this.call('/prompt', JSON.stringify({ sessionId, text }))
+    return this.call('/prompt', { sessionId, text })
   }
 
   async decide(id: string, allow: boolean): Promise<boolean> {
     // Optimistic: hide it now; the relay broadcasts the real list right after.
     this.set({ approvals: this.state.approvals.filter(a => a.id !== id) })
-    return this.call('/approval/decide', JSON.stringify({ id, allow }))
+    return this.call('/approval/decide', { id, allow })
   }
 
   async transcribe(pcm: Uint8Array): Promise<string | null> {
     try {
-      const r = await controlCall(this.state.url, this.state.control, '/transcribe', pcm as BodyInit, false)
+      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      const r = await this.conn.call('/transcribe', toBase64(pcm), 120_000) // model load can be slow
       return typeof r.text === 'string' ? r.text : ''
     } catch (e) {
       this.notify(`음성 인식 실패: ${(e as Error).message}`)
@@ -82,9 +84,10 @@ export class RelayViewModel extends Observable<RelayState> {
     }
   }
 
-  private async call(path: string, body: string): Promise<boolean> {
+  private async call(path: string, body: unknown): Promise<boolean> {
     try {
-      await controlCall(this.state.url, this.state.control, path, body)
+      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      await this.conn.call(path, body)
       return true
     } catch (e) {
       this.notify(`요청 실패: ${(e as Error).message}`)

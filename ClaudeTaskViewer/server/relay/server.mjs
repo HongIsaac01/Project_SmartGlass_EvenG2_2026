@@ -1,4 +1,5 @@
-// Relay: Claude Code hooks POST here, the Even Hub app listens over SSE.
+// Relay: Claude Code hooks POST here. The phone reaches it through your cloud relay
+// (server/worker, see bridge.mjs); a local SSE stream at /events is kept for testing.
 // Optional (off by default): remote prompts, tool approvals, speech-to-text proxy.
 // Node stdlib only. Run: npm run relay (settings from server/.env, see README).
 import http from 'node:http'
@@ -8,6 +9,7 @@ import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { summarize } from './summarize.mjs'
 import { loadEnv } from './env.mjs'
+import { startBridge } from './bridge.mjs'
 
 loadEnv()
 const PORT = Number(process.env.PORT ?? 8788)
@@ -86,9 +88,11 @@ const snapshot = () => ({
   caps: caps(),
 })
 
+let bridge = null
 function broadcast(msg) {
   const data = `data: ${JSON.stringify(msg)}\n\n`
   for (const res of clients) res.write(data)
+  bridge?.broadcast(msg)
 }
 const pushSession = s => broadcast({ type: 'session', session: pub(s) })
 const pushApprovals = () => broadcast({ type: 'approvals', approvals: [...approvals.values()].map(pubApproval) })
@@ -248,4 +252,9 @@ http.createServer(async (req, res) => {
   }
 
   send(res, 404, { error: 'not found' })
-}).listen(PORT, () => console.log(`relay on :${PORT} (remote control ${REMOTE_ON ? 'ON' : 'off'})`))
+}).listen(PORT, () => { // all interfaces: WSL hooks may reach a Windows relay via the host IP
+  console.log(`relay on :${PORT} (remote control ${REMOTE_ON ? 'ON' : 'off'})`)
+  const { CTV_WORKER_URL: workerUrl, CTV_AGENT_SECRET: secret } = process.env
+  if (!workerUrl || !secret) return console.log('cloud relay not set up — run: node worker/deploy.mjs')
+  bridge = startBridge({ workerUrl, secret, viewToken: VIEW_TOKEN, controlToken: CONTROL_TOKEN, remoteOn: REMOTE_ON, port: PORT, snapshot })
+})
