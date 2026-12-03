@@ -73,7 +73,7 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 |---|---|
 | PC 설치 | `server/scripts/install.bat` (Windows) · `install.sh` (Linux) |
 | 서버 켜기 / 끄기 / 자동 실행 | `server/scripts/start` · `stop` · `autostart` |
-| 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` |
+| 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` (실행은 `start`가 같이 함) |
 | 플러그인 설정 | `ClaudeTaskViewer` 폴더에서 `npm run setup` |
 | 플러그인 업로드 | `ClaudeTaskViewer` 폴더에서 `npm run beta` (새 zip 받은 뒤엔 `npm run beta -- --bump`) |
 
@@ -115,7 +115,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 - PC에서 `start`를 실행하세요.
 - 부팅 시 자동 실행하려면 `server/scripts/autostart install`을 실행하세요. → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
 - 휴대폰·안경에서 지시하려면 앱 첫 화면의 **휴대폰·안경 지시 허용** 스위치를 켜세요. → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-앱-스위치-기본-꺼짐)
-- (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 앱에서 스위치를 켜세요. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
+- (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 `stop` → `start`로 서버를 다시 켠 뒤 앱에서 스위치를 켜세요. 자동 실행은 `autostart`에 포함됩니다. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
 - 휴대폰·웹(Claude 앱)에서 Claude Code 대화를 보려면 → [Remote Control](#휴대폰웹에서-claude-code-대화-보기-remote-control-추천)
 - **(필수)** Claude 앱에 연결한 Fusion 360 MCP를 Claude Code로 가져오세요. → [MCP 가져오기](#claude-앱의-mcp예-fusion-360를-claude-code로-가져오기-필수)
 
@@ -533,16 +533,20 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 - 0.5초보다 짧으면 무시됩니다. 최대 60초.
 - 탭 후 길게 누르기는 시스템 메뉴가 열립니다. **바로 길게 누르세요.** 기본 설치에는 들어 있지 않으며, 앱에서 켜려고 하면 설치 안내가 먼저 뜹니다.
 
-### 설치 (한 번)
-| OS | 명령 |
-|---|---|
-| Linux | `./server/whisper/setup.sh` |
-| Windows (WSL 사용자 포함) | `server\whisper\setup.bat` |
+### 설치와 실행
 
-- Python 3.9 이상이 없으면 자동 설치됩니다. `server/whisper/.venv`에 설치되어 시스템을 건드리지 않습니다.
-- NVIDIA GPU가 있으면 CUDA 라이브러리까지 설치해 **GPU로**, 없거나 실패하면 **CPU로** 자동 전환합니다. 강제하려면 `.env`에 `CTV_WHISPER_DEVICE=cuda` 또는 `cpu`.
-- 모델(약 1.6GB)을 한 번 받고, `server/.env`에 `CTV_STT=1`을 넣습니다. 이후 `start` 스크립트가 음성 서버(127.0.0.1:8789, 외부 비공개)도 같이 켭니다.
-- 앱의 **휴대폰·안경 지시 허용**도 켜져 있어야 앱에 나타납니다.
+1. **설치 (한 번)**: `server/whisper/setup.bat` (Windows) / `setup.sh` (Linux)를 실행하세요.
+   - Python 3.9 이상은 없으면 자동 설치됩니다. `server/whisper/.venv`에만 설치되어 시스템을 건드리지 않습니다.
+   - 모델(약 1.6GB)을 받습니다. 몇 분 걸립니다.
+   - NVIDIA GPU가 있으면 **GPU**, 없으면 **CPU**로 자동 선택됩니다. 강제하려면 `server/.env`에 `CTV_WHISPER_DEVICE=cuda` 또는 `cpu`를 넣으세요.
+2. **실행**: `server/scripts/stop` → `start`를 실행하세요.
+   - 설치하면 `server/.env`에 `CTV_STT=1`이 들어가고, 그다음부터 `start`가 음성 서버도 같이 켭니다. (`whisper/run`은 직접 실행하지 않아도 됩니다)
+   - 처음 켤 때 모델을 불러오느라 1분 정도 걸립니다. 로그: `server/whisper.log`
+3. **자동 실행**: 따로 할 것 없습니다. `server/scripts/autostart install`을 해뒀다면 부팅 때 relay와 음성 서버가 같이 켜집니다.
+4. 앱의 **휴대폰·안경 지시 허용**을 켜세요. 음성 입력은 이게 켜져 있어야 동작합니다.
+
+- 음성 서버는 `127.0.0.1:8789`에서만 열립니다. 외부에서 접근할 수 없습니다.
+- 끄려면 `server/.env`에서 `CTV_STT=1` 줄을 지우고 `stop` → `start`를 실행하세요.
 
 ### 앱에서
 1. 세션 목록 화면의 **음성 입력** 스위치를 켭니다. PC에 모델이 아직 없으면 설치 안내가 뜹니다.

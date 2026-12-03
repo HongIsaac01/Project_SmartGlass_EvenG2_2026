@@ -15,13 +15,18 @@ loadEnv()
 
 // Worker name = first part of the URL: https://<name>.<account subdomain>.workers.dev
 const validName = n => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(n)
-let name = process.env.CTV_WORKER_NAME || ''
+// Always asked (the saved name is the default), so re-running install can rename it.
+const saved = validName(process.env.CTV_WORKER_NAME || '') ? process.env.CTV_WORKER_NAME : 'claude-task-viewer'
+let name = ''
 while (!validName(name)) {
+  if (!process.stdin.isTTY) { name = saved; break }
   const rl = createInterface({ input: process.stdin, output: process.stdout })
-  name = (await rl.question('Worker name (URL: https://<name>.<your subdomain>.workers.dev)\n  [Enter = claude-task-viewer] > ')).trim().toLowerCase() || 'claude-task-viewer'
+  name = (await rl.question(`Worker name = first part of your relay URL: https://<name>.<account>.workers.dev\n  [Enter = ${saved}] > `)).trim().toLowerCase() || saved
   rl.close()
   if (!validName(name)) console.log('  x lowercase letters, digits and - only (e.g. my-claude)')
 }
+if (process.env.CTV_WORKER_NAME && name !== process.env.CTV_WORKER_NAME)
+  console.log(`  note: the old Worker "${process.env.CTV_WORKER_NAME}" stays on Cloudflare; delete it in the dashboard if unused.`)
 
 let loggedIn = false
 try { loggedIn = !/not authenticated|You are not logged in/i.test(sh('whoami', { stdio: 'pipe' })) } catch {}
