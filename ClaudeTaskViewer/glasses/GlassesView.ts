@@ -74,6 +74,11 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
   }
 
   bridge.onEvenHubEvent((e: EvenHubEvent) => {
+    // Long press always arrives on sysEvent, whichever container captures input.
+    const sys = e.sysEvent?.eventType
+    if (sys === OsEventTypeList.LONG_PRESS_EVENT) return void vm.holdStart()
+    if (sys === OsEventTypeList.LONG_PRESS_RELEASE_EVENT) return void vm.holdEnd()
+
     const list = e.listEvent
     const text = e.textEvent
     const type = list?.eventType ?? text?.eventType

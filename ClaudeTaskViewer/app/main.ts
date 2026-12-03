@@ -14,8 +14,9 @@ const storage = createStorage(bridge)
 
 const saved = await storage.load()
 const relay = new RelayViewModel(storage, __RELAY_URL__, saved)
-const phone = new PhoneViewModel(relay, () => scanPairing(bridge), createRecorder(bridge), storage, saved.sttEnabled)
-const glasses = new GlassesViewModel(relay, () => bridge.shutDownPageContainer(1))
+const recorder = createRecorder(bridge)
+const phone = new PhoneViewModel(relay, () => scanPairing(bridge), recorder, storage, saved.sttEnabled)
+const glasses = new GlassesViewModel(relay, () => bridge.shutDownPageContainer(1), recorder)
 
 bindGlassesView(bridge, glasses)
 bindPhoneView(document.querySelector<HTMLElement>('#app')!, phone)

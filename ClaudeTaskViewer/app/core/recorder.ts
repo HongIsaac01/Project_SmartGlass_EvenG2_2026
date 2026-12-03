@@ -2,7 +2,8 @@ import { type EvenAppBridge, AudioInputSource } from '@evenrealities/even_hub_sd
 
 const MAX_BYTES = 16000 * 2 * 60 // 60 s of 16 kHz 16-bit mono; matches the relay's audio cap
 
-// Collects PCM from the phone microphone (16 kHz, s16le, mono) between start() and stop().
+// Collects PCM (16 kHz, s16le, mono) between start() and stop(), from the phone or the glasses mics.
+// One instance is shared by phone and glasses, since only one capture can run at a time.
 export function createRecorder(bridge: EvenAppBridge) {
   let chunks: Uint8Array[] = []
   let size = 0
@@ -16,11 +17,12 @@ export function createRecorder(bridge: EvenAppBridge) {
   })
 
   return {
-    async start() {
+    get busy() { return recording },
+    async start(mic: 'phone' | 'glasses' = 'phone') {
       chunks = []
       size = 0
       recording = true
-      return bridge.audioControl(true, AudioInputSource.Phone)
+      return bridge.audioControl(true, mic === 'glasses' ? AudioInputSource.Glasses : AudioInputSource.Phone)
     },
     async stop(): Promise<Uint8Array> {
       recording = false

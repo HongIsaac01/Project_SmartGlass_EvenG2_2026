@@ -89,6 +89,7 @@ export class PhoneViewModel extends Observable<PhoneState> {
 
   async toggleRecording() {
     if (!this.local.recording) {
+      if (this.recorder.busy) return this.relay.notify('안경에서 녹음 중이에요.')
       const ok = await this.recorder.start().catch(() => false)
       if (!ok) return this.relay.notify('휴대폰 마이크를 켜지 못했어요. 마이크 권한을 확인해주세요.')
       return this.sync({ recording: true })

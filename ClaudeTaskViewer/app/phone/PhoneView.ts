@@ -132,7 +132,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
       ${approvalCards(st.approvals)}
       ${st.canControl ? `
       <section class="card switch-row">
-        <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 → 내 PC의 Whisper</span></span>
+        <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 · 안경 길게 누르기 → 내 PC의 Whisper</span></span>
         <button class="switch ${st.sttEnabled ? 'on' : ''}" role="switch" aria-checked="${st.sttEnabled}" aria-label="음성 입력" data-stt></button>
       </section>` : ''}
       <h2 class="t5 section-title">세션 ${st.sessions.length}개</h2>
