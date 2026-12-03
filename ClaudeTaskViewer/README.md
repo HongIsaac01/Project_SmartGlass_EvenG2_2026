@@ -47,7 +47,7 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 |---|---|---|
 | Node.js 22+ | [nodejs.org](https://nodejs.org/en/download) (LTS) | 직접 깔 필요 없음. 설치 스크립트가 없으면 자동 설치, 있으면 건너뜀 |
 | VS Code | [code.visualstudio.com](https://code.visualstudio.com/) | 명령어 입력 창(터미널)을 편하게 쓰고 싶을 때 |
-| Python 3.9+ | [python.org](https://www.python.org/downloads/) | 음성 입력(Whisper)을 쓸 때만 |
+| Python 3.9+ | [python.org](https://www.python.org/downloads/) | 직접 깔 필요 없음. 음성 입력 설치(`whisper/setup`) 때 없으면 자동 설치 |
 
 ### 2. 명령어 입력하는 곳(터미널) 여는 법
 
@@ -133,7 +133,7 @@ ClaudeTaskViewer/
 
 1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
 2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. (그 전에 [Cloudflare 가입](#4-1-cloudflare-계정-준비-한-번-약-3분)만 해두세요. Node.js는 없을 때만 설치하고 있으면 넘어갑니다.)
-3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 Python 3.9 이상 + `whisper/setup`)
+3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 `whisper/setup` 실행 — Python이 없으면 자동 설치)
 
 > Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh whisper/*.sh` 를 한 번 실행하세요.
 

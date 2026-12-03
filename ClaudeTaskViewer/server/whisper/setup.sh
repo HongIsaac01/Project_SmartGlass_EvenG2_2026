@@ -5,7 +5,16 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 PY="${PYTHON:-python3}"
-command -v "$PY" >/dev/null || { echo "Python 3.9+ required (set PYTHON=...)" >&2; exit 1; }
+
+py_ok() { command -v "$PY" >/dev/null && "$PY" -c "import sys, venv, ensurepip; sys.exit(sys.version_info < (3, 9))" 2>/dev/null; }
+if ! py_ok; then
+  echo "Installing Python 3 (needs sudo)..."
+  if command -v apt-get >/dev/null; then sudo apt-get update -q && sudo apt-get install -y python3 python3-venv python3-pip
+  elif command -v dnf >/dev/null; then sudo dnf install -y python3 python3-pip
+  else echo "Install Python 3.9+ manually: https://www.python.org/downloads/ , then re-run." >&2; exit 1
+  fi
+  py_ok || { echo "Python 3.9+ with venv still not found." >&2; exit 1; }
+fi
 
 "$PY" -m venv .venv
 .venv/bin/pip install -q --upgrade pip
