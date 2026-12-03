@@ -4,7 +4,7 @@ import type { RelayViewModel } from '../app/core/RelayViewModel'
 import type { Recorder } from '../app/core/recorder'
 
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
-const DETAIL_CHARS = 950 // rebuildPageContainer text limit is 1,000
+const DETAIL_BYTES = 1800 // textContainerUpgrade limit is 2,000; counted in UTF-8 bytes to be safe with Korean
 const MAX_ITEMS = 20 // list container limit
 const ITEM_CHARS = 64
 
@@ -25,10 +25,11 @@ export function approvalText(a: Approval, session: string | undefined, more: num
 export function detailText(s: Session, voice = ''): string {
   const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R tap: speak · R double: cancel'}\n━━━━━━━━━━━━━━━━\n`
   const out: string[] = []
-  let used = head.length
+  const bytes = (t: string) => new TextEncoder().encode(t).length
+  let used = bytes(head)
   for (let i = s.lines.length - 1; i >= 0; i--) {
-    used += s.lines[i].length + 1
-    if (used > DETAIL_CHARS) break
+    used += bytes(s.lines[i]) + 1
+    if (used > DETAIL_BYTES) break
     out.push(s.lines[i])
   }
   return head + out.join('\n')

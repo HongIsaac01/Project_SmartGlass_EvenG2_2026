@@ -152,7 +152,8 @@ function openWindow(s, text = '') {
     // A script file avoids cmd quoting rules for the folder; detached gives the child its own console window.
     const bat = join(tmpdir(), `ctv-${s.id}.cmd`)
     const run = VIA_WSL ? `wsl.exe --cd "${s.cwd}" -- ${CLAUDE_BIN} ${args.join(' ')}` : `cd /d "${s.cwd}"\r\n${CLAUDE_BIN} ${args.join(' ')}`
-    writeFileSync(bat, `@echo off\r\ntitle Claude - ${s.name.replace(/[^\w .-]/g, '')}\r\n${run}\r\n`)
+    // chcp 65001: read this UTF-8 file (Korean prompts) as UTF-8, not the console's CP949.
+    writeFileSync(bat, `@echo off\r\nchcp 65001 >nul\r\ntitle Claude - ${s.name.replace(/[^\w .-]/g, '')}\r\n${run}\r\n`)
     child = spawn('cmd.exe', ['/c', bat], { env, detached: true, stdio: 'ignore' })
   } else if (process.env.WSL_DISTRO_NAME) {
     child = spawn('cmd.exe', ['/c', 'start', '/wait', 'Claude', 'wsl.exe', '--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: 'ignore' })

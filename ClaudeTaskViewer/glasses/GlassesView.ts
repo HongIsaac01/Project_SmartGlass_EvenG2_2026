@@ -21,9 +21,10 @@ const GESTURE: Partial<Record<number, Gesture>> = {
   [OsEventTypeList.LONG_PRESS_EVENT]: 'hold',
   [OsEventTypeList.LONG_PRESS_RELEASE_EVENT]: 'release',
 }
+// On real G2 hardware the reported temple is mirrored (user-tested: GLASSES_L arrives from the right temple).
 const sideOf = (src?: EventSourceType): Side =>
-  src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_L ? 'L'
-    : src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_R || src === EventSourceType.TOUCH_EVENT_FROM_RING ? 'R' : undefined
+  src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_R ? 'L'
+    : src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_L || src === EventSourceType.TOUCH_EVENT_FROM_RING ? 'R' : undefined
 
 // View: one full-screen text container updated in place; maps temple input to ViewModel gestures.
 export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
@@ -71,7 +72,11 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     if (key === shown) return
     shown = key
     if (s.items) { shownList = true; return show(listPage(s.text, s.items, s.tall)) } // lists can't update in place
-    if (!started || shownList) { shownList = false; return show(textPage(s.text)) }
+    if (!started || shownList) {
+      // Rebuild with a placeholder (its limit is low and Korean text is 3 bytes/char), then fill in place (2,000 limit).
+      shownList = false
+      show(textPage(' '))
+    }
     run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: NAME, content: s.text })))
   }
 
