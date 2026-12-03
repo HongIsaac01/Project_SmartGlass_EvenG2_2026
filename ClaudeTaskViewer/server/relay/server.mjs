@@ -149,13 +149,13 @@ function openWindow(s, text = '') {
   const env = { ...process.env, CTV_REMOTE_RUN: '1', WSLENV: [process.env.WSLENV, 'CTV_REMOTE_RUN'].filter(Boolean).join(':') }
   let child
   if (process.platform === 'win32') {
-    // PowerShell script saved as UTF-8 with BOM: Korean prompts reach Claude intact (a .cmd file is read as CP949).
-    // detached gives it its own console window.
-    const q = v => `'${String(v).replace(/'/g, "''")}'`
-    const ps1 = join(tmpdir(), `ctv-${s.id}.ps1`)
-    const call = VIA_WSL ? `& wsl.exe --cd ${q(s.cwd)} -- ${CLAUDE_BIN} ${args.map(q).join(' ')}` : `Set-Location -LiteralPath ${q(s.cwd)}\r\n& ${q(CLAUDE_BIN)} ${args.map(q).join(' ')}`
-    writeFileSync(ps1, `\ufeff[Console]::InputEncoding = [Console]::OutputEncoding = [Text.Encoding]::UTF8\r\n$Host.UI.RawUI.WindowTitle = ${q(`Claude - ${s.name}`)}\r\n${call}\r\n`)
-    child = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', ps1], { env, detached: true, stdio: 'ignore' })
+    // cmd window (detached = its own console). The script is ASCII only: the prompt travels in an environment
+    // variable, which Windows keeps as Unicode, so Korean reaches Claude intact. Metacharacters are already stripped.
+    const bat = join(tmpdir(), `ctv-${s.id}.cmd`)
+    const claude = `${CLAUDE_BIN} ${args.slice(0, 2).join(' ')}${prompt ? ' "%CTV_PROMPT%"' : ''}`
+    const run = VIA_WSL ? `wsl.exe --cd "%CTV_CWD%" -- ${claude}` : `cd /d "%CTV_CWD%"\r\n${claude}`
+    writeFileSync(bat, `@echo off\r\nchcp 65001 >nul\r\ntitle Claude Code\r\n${run}\r\n`)
+    child = spawn('cmd.exe', ['/c', bat], { env: { ...env, CTV_PROMPT: prompt, CTV_CWD: s.cwd }, detached: true, stdio: 'ignore' })
   } else if (process.env.WSL_DISTRO_NAME) {
     child = spawn('cmd.exe', ['/c', 'start', '/wait', 'Claude', 'wsl.exe', '--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: 'ignore' })
   } else {

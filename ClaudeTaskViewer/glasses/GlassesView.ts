@@ -20,10 +20,10 @@ const GESTURE: Partial<Record<number, Gesture>> = {
   [OsEventTypeList.LONG_PRESS_EVENT]: 'hold',
   [OsEventTypeList.LONG_PRESS_RELEASE_EVENT]: 'release',
 }
-// On real G2 hardware the reported temple is mirrored (user-tested: GLASSES_L arrives from the right temple).
+// SDK mapping, confirmed on hardware (left double-tap reported source 3 = GLASSES_L).
 const sideOf = (src?: EventSourceType): Side =>
-  src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_R ? 'L'
-    : src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_L || src === EventSourceType.TOUCH_EVENT_FROM_RING ? 'R' : undefined
+  src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_L ? 'L'
+    : src === EventSourceType.TOUCH_EVENT_FROM_GLASSES_R || src === EventSourceType.TOUCH_EVENT_FROM_RING ? 'R' : undefined
 
 // View: one full-screen text container updated in place; maps temple input to ViewModel gestures.
 export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
@@ -34,16 +34,17 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
   // Serialize SDK calls so updates never interleave.
   const run = (fn: () => Promise<unknown>) => { queue = queue.then(fn).then(() => {}, e => console.error(e)) }
 
-  // The only layout: 2-line header + native list (input target). Same containers on every screen.
+  // The only layout: read-only text on top + a short native list of actions (input target). Same containers,
+  // same place on every screen: the glasses keep a container's position across rebuilds.
   const page = (header: string, items: string[]) => ({
     containerTotalNum: 2,
     textObject: [new TextContainerProperty({
-      xPosition: 0, yPosition: 0, width: 576, height: 64,
+      xPosition: 0, yPosition: 0, width: 576, height: 208,
       borderWidth: 0, paddingLength: 4,
       containerID: 1, containerName: 'header', content: header, isEventCapture: 0,
     })],
     listObject: [new ListContainerProperty({
-      xPosition: 0, yPosition: 64, width: 576, height: 224,
+      xPosition: 0, yPosition: 208, width: 576, height: 80,
       borderWidth: 0, paddingLength: 4,
       containerID: 2, containerName: 'rows', isEventCapture: 1,
       itemContainer: new ListItemContainerProperty({ itemCount: items.length, itemWidth: 560, isItemSelectBorderEn: 1, itemName: items }),
@@ -57,8 +58,9 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     const rebuild = !started || items !== shownItems // list items can't be updated in place
     shown = s.text
     shownItems = items
-    if (!rebuild) return run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: 'header', content: s.text })))
-    const p = page(s.text, s.items)
+    const fill = () => run(() => bridge.textContainerUpgrade(new TextContainerUpgrade({ containerID: 1, containerName: 'header', content: s.text })))
+    if (!rebuild) return fill()
+    const p = page(' ', s.items) // text filled in place after: higher limit, safe for Korean bytes
     const first = !started
     started = true
     run(async () => {
@@ -67,6 +69,7 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
         if (r !== 0) console.error('createStartUpPageContainer failed:', r)
       } else if (!await bridge.rebuildPageContainer(new RebuildPageContainer(p))) console.error('rebuildPageContainer failed')
     })
+    fill()
   }
 
   // The same press can arrive twice: on sysEvent (knows left/right) and on textEvent/listEvent
