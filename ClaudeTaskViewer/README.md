@@ -589,7 +589,7 @@ Autodesk 공식 **Fusion MCP Server**는 Fusion 360 안에서 켜지는 로컬 �
 
 ### 2. Claude Code에 등록 (한 번)
 
-cmd에서 실행하세요.
+**Windows의 cmd**에서 실행하세요. (WSL·Linux 터미널 아님)
 ```
 claude mcp add --transport http autodesk-fusion --scope user http://127.0.0.1:27182/mcp
 ```
@@ -605,8 +605,29 @@ claude mcp add --transport http autodesk-fusion --scope user http://127.0.0.1:27
 
 - **Fusion이 켜져 있을 때만** 연결됩니다. Fusion을 껐다 켜면 Claude Code에서 `/mcp` → 다시 연결하세요.
 - Claude 앱의 마켓플레이스 커넥터는 그대로 둬도 됩니다. 같은 Fusion 서버를 함께 씁니다.
-- WSL의 Claude Code에서는 `127.0.0.1`이 Windows를 가리키지 않아 연결되지 않습니다. Windows에서 Claude Code를 실행하세요.
 - 제거: `claude mcp remove autodesk-fusion`
+
+### 환경별 차이
+
+명령어는 같지만, `127.0.0.1`은 **명령을 실행한 컴퓨터 자신**을 뜻합니다. 그래서 Fusion과 같은 Windows에서 실행해야 연결됩니다.
+
+| 환경 | 연결 |
+|---|---|
+| **Windows (cmd)** | ✅ 됩니다. **이걸 쓰세요.** Claude Code도 cmd에서 `claude`로 실행하세요. |
+| WSL | ❌ 기본 설정으로는 안 됩니다. WSL의 `127.0.0.1`은 WSL 자신입니다. |
+| Linux | ❌ Fusion 360에 Linux 버전이 없습니다. |
+
+<details><summary>WSL에서 꼭 써야 한다면 (Windows 11 22H2 이상, 검증 안 됨)</summary>
+
+1. `C:\Users\<이름>\.wslconfig` 파일을 메모장으로 만들고 아래를 넣으세요.
+   ```
+   [wsl2]
+   networkingMode=mirrored
+   ```
+2. cmd에서 `wsl --shutdown`을 실행한 뒤 WSL을 다시 여세요.
+3. WSL에서 위 2번 명령을 실행하세요.
+- Fusion 서버가 외부 접속을 막으면 이 방법으로도 안 될 수 있습니다.
+</details>
 - 공식 안내: [Connecting to the Autodesk Fusion MCP Server](https://help.autodesk.com/cloudhelp/ENU/ADSKMCP-FusionDesktopMcp/files/ADSKMCP_FusionDesktopMcp_connecting_to_the_fusion_mcp_server_html.html) · [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 
 ## 할 수 없는 것 (플랫폼 제약)
