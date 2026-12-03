@@ -5,7 +5,7 @@
 import { createHash } from 'node:crypto'
 
 const sha = s => (s ? createHash('sha256').update(s).digest('hex') : '')
-const CALLS = new Set(['/prompt', '/approval/decide', '/transcribe', '/remote', '/cancel'])
+const CALLS = new Set(['/prompt', '/approval/decide', '/transcribe', '/remote', '/cancel', '/new'])
 
 export function startBridge({ workerUrl, secret, viewToken, controlToken, port, snapshot }) {
   const base = workerUrl.replace(/^http/, 'ws').replace(/\/$/, '')

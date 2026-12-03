@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process'
 import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
+import { homedir } from 'node:os'
 import { summarize } from './summarize.mjs'
 import { loadEnv, setEnv } from './env.mjs'
 import { startBridge } from './bridge.mjs'
@@ -19,6 +20,8 @@ const CONTROL_TOKEN = process.env.CTV_CONTROL_TOKEN
 let remoteOn = process.env.CTV_REMOTE_CONTROL === '1' && !!CONTROL_TOKEN
 const WHISPER_URL = (process.env.CTV_WHISPER_URL || 'http://127.0.0.1:8789').replace(/\/$/, '')
 const CLAUDE_BIN = process.env.CTV_CLAUDE_BIN || 'claude'
+// Folder where sessions started from the phone/glasses run (default: your home folder).
+const WORK_DIR = process.env.CTV_WORK_DIR || homedir()
 // Relay on Windows, Claude Code inside WSL: run `wsl --cd <cwd> -- claude ...` instead.
 const VIA_WSL = process.platform === 'win32' && process.env.CTV_CLAUDE_VIA_WSL === '1'
 const APPROVAL_TIMEOUT_MS = Number(process.env.CTV_APPROVAL_TIMEOUT_S ?? 240) * 1000
@@ -128,14 +131,15 @@ function applyHook(p) {
 }
 
 // Continues an existing session headlessly: `claude -p --resume <id>`, prompt on stdin.
+// fresh: start a new conversation under this id instead (new session, or one with no saved conversation).
 // Tool calls go through hook.mjs (CTV_REMOTE_RUN=1), which auto-allows safe tools and asks the glasses for the rest.
-function runPrompt(s, text) {
+function runPrompt(s, text, fresh = false) {
   s.running = true
   s.status = 'working'
   addLine(s, '~ remote prompt sent')
   pushSession(s)
 
-  const args = ['-p', '--resume', s.id, '--output-format', 'text']
+  const args = ['-p', fresh ? '--session-id' : '--resume', s.id, '--output-format', 'text']
   const env = { ...process.env, CTV_REMOTE_RUN: '1', WSLENV: [process.env.WSLENV, 'CTV_REMOTE_RUN'].filter(Boolean).join(':') }
   const child = VIA_WSL
     ? spawn('wsl.exe', ['--cd', s.cwd, '--', CLAUDE_BIN, ...args], { env, stdio: ['pipe', 'ignore', 'pipe'] })
@@ -154,6 +158,11 @@ function runPrompt(s, text) {
     s.running = false
     s.child = null
     if (s.cancelled) { s.cancelled = false; s.status = 'done'; addLine(s, '■ cancelled from phone/glasses'); return pushSession(s) }
+    // Claude Code ended without saving a conversation (e.g. opened and closed): start one under the same id.
+    if (!ok && !fresh && /No conversation found/i.test(why)) {
+      addLine(s, '~ no saved conversation: starting a new one in this folder')
+      return runPrompt(s, text, true)
+    }
     if (!ok) { s.status = 'done'; addLine(s, `! remote run failed: ${why}`.slice(0, 120)) }
     pushSession(s)
   }
@@ -242,6 +251,18 @@ http.createServer(async (req, res) => {
       const s = sessions.get(b.sessionId)
       if (!s) return send(res, 404, { error: 'unknown session' })
       return cancelRun(s) ? send(res, 200, { ok: true }) : send(res, 409, { error: 'no task started from phone/glasses is running' })
+    }
+
+    if (route === 'POST /new') { // new session in the work folder
+      const b = JSON.parse(await readBody(req, MAX_BODY))
+      const text = str(b.text, MAX_PROMPT).trim()
+      if (!text) return send(res, 400, { error: 'empty prompt' })
+      if (!VIA_WSL && !existsSync(WORK_DIR)) return send(res, 409, { error: `work folder not found: ${WORK_DIR} (set CTV_WORK_DIR in server/.env)` })
+      const id = randomUUID()
+      const s = { id, name: `${basename(WORK_DIR) || 'session'} ${id.slice(0, 4)}`, status: 'idle', updatedAt: Date.now(), lines: [], cwd: WORK_DIR }
+      sessions.set(id, s)
+      runPrompt(s, text, true)
+      return send(res, 202, { ok: true })
     }
 
     if (route === 'POST /prompt') {

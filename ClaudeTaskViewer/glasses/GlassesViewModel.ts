@@ -22,8 +22,8 @@ export function approvalText(a: Approval, session: string | undefined, more: num
 
 // Keeps the newest lines that fit one screen, so the latest action is visible without scrolling.
 export function detailText(s: Session, voice = ''): string {
-  const head = `${ICON[s.status]} ${s.name}\n━━━━━━━━━━━━━━━━\n`
-  const foot = voice ? `\n────────\n${voice}` : ''
+  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n━━━━━━━━━━━━━━━━\n`
+  const foot = `\n────────\n${voice || 'R hold: speak  ·  L double: list'}`
   const out: string[] = []
   let used = head.length + foot.length
   for (let i = s.lines.length - 1; i >= 0; i--) {
@@ -34,10 +34,18 @@ export function detailText(s: Session, voice = ''): string {
   return head + out.join('\n') + foot
 }
 
+const NEW_ROW = '+ New session'
+
+// Full screen while the right temple is held, so recording is unmistakable.
+export function recordingText(target: string): string {
+  return `●  REC  ●\n━━━━━━━━━━━━━━━━\n\nRecording...\nSpeak now, release to send.\n\nTo: ${target}`
+}
+
 // Glasses screen: maps temple gestures to actions; knows nothing about the SDK.
 // Left temple = navigation (list), right temple = acting on the open session.
 export class GlassesViewModel extends Observable<GlassesState> {
-  private view: 'list' | 'detail' = 'list'
+  private view: 'list' | 'detail' | 'new' = 'list'
+  private overlay = '' // full-screen recording / transcribing page
   private cursor = 0
   private selectedId: string | null = null
   private sessions: Session[] = []
@@ -68,8 +76,12 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private get pending() { return this.approvals.find(a => a.sessionId === this.selectedId) ?? this.approvals[0] }
 
   private sync() {
+    if (this.overlay) return this.set({ text: this.overlay })
+    if (this.view === 'new') {
+      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nHold the RIGHT temple, say the task,\nthen release. Claude starts it in the\nPC work folder (CTV_WORK_DIR).\n\nL double: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
+    }
     if (!this.sessions.length) {
-      return this.set({ text: `Claude Task Viewer\n\nWaiting for Claude Code...\nSet the relay on your phone.\n\nRight double-tap: exit${this.voice ? `\n\n${this.voice}` : ''}` })
+      return this.set({ text: `Claude Task Viewer\n\nNo sessions yet. Start Claude Code on the PC,\nor right tap here for a new session.\n\nRight double-tap: exit${this.voice ? `\n\n${this.voice}` : ''}` })
     }
     const s = this.selected
     if (this.view === 'detail' && s) {
@@ -83,13 +95,15 @@ export class GlassesViewModel extends Observable<GlassesState> {
     }
     this.view = 'list'
     const waiting = this.approvals.length ? `! ${this.approvals.length} approval waiting - open a session` : ''
-    this.set({ text: this.voice || waiting || `Claude sessions (${this.sessions.length})`, items: this.sessions.slice(0, MAX_ITEMS).map(x => `${ICON[x.status]} ${x.name}`.slice(0, ITEM_CHARS)) })
+    this.set({ text: this.voice || waiting || `Claude sessions (${this.sessions.length})`, items: [NEW_ROW, ...this.sessions.slice(0, MAX_ITEMS - 1).map(x => `${ICON[x.status]} ${x.name}`.slice(0, ITEM_CHARS))] })
   }
 
   // index: list row the firmware had highlighted (list taps only).
   input(g: Gesture, side: Side, index?: number) {
     if (g === 'hold') return void (side !== 'L' && this.holdStart())
     if (g === 'release') return void this.holdEnd()
+    if (this.view === 'new') return void (g === 'double' && this.openList())
+    if (!this.sessions.length) return void (g === 'double' ? this.exitApp() : g === 'tap' && this.openNew())
     const detail = this.view === 'detail' && !!this.selected
 
     if (g === 'double') {
@@ -99,13 +113,16 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (!detail) { // list: swipe moves, tap opens
       if (g === 'up') this.cursor = Math.max(0, this.cursor - 1)
       else if (g === 'down') this.cursor = Math.min(this.sessions.length - 1, this.cursor + 1)
-      else return this.open(index ?? this.cursor)
+      else if (index === 0) return this.openNew()
+      else return this.open(index !== undefined ? index - 1 : this.cursor)
       return this.sync()
     }
     const a = this.pending
     if (!a) return
     if (g === 'tap' && side !== 'L' && index !== undefined) this.relay.decide(a.id, index === 0)
   }
+
+  openNew() { this.view = 'new'; this.sync() }
 
   openList() {
     this.view = 'list'
@@ -135,32 +152,36 @@ export class GlassesViewModel extends Observable<GlassesState> {
   // then speech-to-text on the PC and send the text to that session as an instruction.
   async holdStart() {
     if (this.holding) return
-    if (this.view !== 'detail') return this.status('Voice: open a session first, then hold', 3000)
+    if (this.view === 'list') return this.status('Voice: open a session (or + New session) first', 3000)
     if (!this.relay.canControl) return this.status('Voice: remote control is off (see phone)', 4000)
     if (!this.relay.state.caps.stt) return this.status('Voice: speech-to-text not installed on PC', 4000)
     if (this.recorder.busy) return this.status('Voice: phone is recording', 3000)
     this.holding = true
     const ok = await this.recorder.start('glasses').catch(() => false)
     if (!ok) { this.holding = false; return this.status('Voice: microphone failed', 3000) }
-    this.status('● Recording... release to send')
+    this.status('')
+    this.overlay = recordingText(this.view === 'new' ? 'NEW session' : this.selected?.name ?? 'session')
+    this.sync()
   }
 
   async holdEnd() {
     if (!this.holding) return
     this.holding = false
-    const sessionId = this.selectedId
+    const sessionId = this.view === 'new' ? null : this.selectedId
+    this.overlay = '■  Recording stopped\n━━━━━━━━━━━━━━━━\n\nTranscribing...'
+    this.sync()
     const pcm = await this.recorder.stop()
     if (pcm.length < 16000) return this.status('Voice: too short, hold longer', 3000) // < 0.5 s
-    this.status('■ Recording stopped · transcribing...')
     const text = await this.relay.transcribe(pcm)
     if (!text) return this.status(text === '' ? 'Voice: no speech heard' : 'Voice: transcription failed', 4000)
-    if (!sessionId) return this.status('', 0)
     this.status('… Sending')
-    const sent = await this.relay.sendPrompt(sessionId, text)
+    const sent = sessionId ? await this.relay.sendPrompt(sessionId, text) : await this.relay.newSession(text)
+    if (sent && !sessionId) this.view = 'list' // the new session shows up in the list
     this.status(sent ? `▶ Sent: ${text.length > 80 ? text.slice(0, 79) + '…' : text}` : 'Voice: send failed', 6000)
   }
 
   private status(text: string, clearAfterMs = 0) {
+    this.overlay = ''
     clearTimeout(this.voiceTimer)
     this.voice = text
     if (clearAfterMs) this.voiceTimer = setTimeout(() => { this.voice = ''; this.sync() }, clearAfterMs)

@@ -71,9 +71,10 @@ export class PhoneViewModel extends Observable<PhoneState> {
 
   async send() {
     const text = this.local.draft.trim()
-    if (!text || !this.selectedId || this.local.sending) return
+    if (!text || this.local.sending) return
     this.sync({ sending: true })
-    const ok = await this.relay.sendPrompt(this.selectedId, text)
+    // No session open: start a new one in the PC work folder.
+    const ok = this.selectedId ? await this.relay.sendPrompt(this.selectedId, text) : await this.relay.newSession(text)
     this.sync({ sending: false, draft: ok ? '' : this.local.draft })
   }
 

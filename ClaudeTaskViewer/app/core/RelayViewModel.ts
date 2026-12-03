@@ -79,6 +79,9 @@ export class RelayViewModel extends Observable<RelayState> {
     return this.call('/remote', { on })
   }
 
+  // New Claude session in the PC work folder (CTV_WORK_DIR).
+  newSession(text: string): Promise<boolean> { return this.call('/new', { text }) }
+
   cancel(sessionId: string): Promise<boolean> { return this.call('/cancel', { sessionId }) }
 
   async decide(id: string, allow: boolean): Promise<boolean> {

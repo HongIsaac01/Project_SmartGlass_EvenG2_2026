@@ -141,6 +141,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
         <h2 class="t5">사용 방법</h2>
         <ol class="steps">
           <li>PC에서 Claude Code로 작업하면 아래 목록과 안경에 세션이 나타나요.</li>
+          <li><b>새 세션</b>: 목록 맨 위 <b>+ New session</b>을 열고 오른쪽을 길게 누르고 말하세요 (휴대폰은 아래 입력칸)</li>
           <li><b>왼쪽 다리</b>: 위·아래 스와이프로 세션 고르기 → <b>탭</b>으로 열기 → <b>두 번 탭</b>으로 목록 (작업은 계속 진행돼요)</li>
           <li><b>오른쪽 다리 길게 누르기</b>: 세션을 연 상태에서 말하고 떼면 그 세션에 지시가 가요</li>
           <li>허용 요청: 스와이프로 <b>Allow / Deny</b> 고르기 → <b>오른쪽 탭</b>으로 확정</li>
@@ -158,6 +159,16 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
       <section class="card switch-row">
         <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 · 안경 길게 누르기 → 내 PC의 Whisper</span></span>
         <button class="switch ${st.sttEnabled ? 'on' : ''}" role="switch" aria-checked="${st.sttEnabled}" aria-label="음성 입력" data-stt></button>
+      </section>` : ''}
+      ${st.canControl ? `
+      <section class="card composer">
+        <label class="field"><span>새 세션 시작하기</span>
+          <textarea data-draft rows="2" placeholder="예: 새 프로젝트 폴더 만들고 README 써줘" ${st.sending ? 'disabled' : ''}>${esc(st.draft)}</textarea></label>
+        <p class="muted small">PC의 작업 폴더(server/.env의 CTV_WORK_DIR, 기본: 사용자 폴더)에서 새 Claude 세션이 시작돼요.</p>
+        <div class="btn-pair">
+          ${st.sttEnabled ? `<button class="${st.recording ? 'btn-danger' : 'btn-weak'}" data-mic>${st.recording ? '■ 듣는 중… 눌러서 끝내기' : '🎙 음성으로 입력'}</button>` : ''}
+          <button class="btn-primary" data-send ${st.sending ? 'disabled' : ''}>${st.sending ? '보내는 중…' : '새 세션 시작'}</button>
+        </div>
       </section>` : ''}
       <h2 class="t5 section-title">세션 ${st.sessions.length}개</h2>
       ${st.sessions.length ? `<ul class="rows">${st.sessions.map(s => `
