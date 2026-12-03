@@ -5,6 +5,8 @@ setlocal
 pushd "%~dp0.." || exit /b 1
 if "%PORT%"=="" set PORT=8788
 
+rem Explorer keeps the PATH from login, so a freshly installed Node is invisible here: reload it.
+where node >nul 2>nul || for /f "delims=" %%p in ('powershell -NoProfile -Command "[Environment]::GetEnvironmentVariable('Path','Machine') + ';' + [Environment]::GetEnvironmentVariable('Path','User')"') do set "PATH=%%p;%ProgramFiles%\nodejs"
 where node >nul 2>nul || (echo Node.js not found. Run scripts\install.bat first. & goto fail)
 if not exist node_modules call npm install --omit=dev --no-audit --no-fund
 if not exist .env node relay\token.mjs >nul
