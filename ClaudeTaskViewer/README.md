@@ -91,7 +91,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
    - Worker 이름을 입력하세요. 주소 앞부분이 됩니다. (Enter = `claude-task-viewer`)
    - 브라우저가 열리면 Cloudflare에 로그인하고 **Allow**를 누르세요.
    - 마지막에 **Relay URL**이 나옵니다. 자동 저장됩니다.
-3. Claude 앱의 Fusion 360 MCP를 Claude Code로 가져오세요. → [MCP 가져오기](#claude-앱의-mcp예-fusion-360를-claude-code로-가져오기-필수)
+3. Fusion 360 MCP를 Claude Code에 연결하세요. → [MCP 가져오기](#fusion-360-mcp를-claude-code에-연결하기-필수)
 4. **Windows: PC를 다시 시작하세요.** (또는 로그아웃 후 다시 로그인)
    - 2번에서 Node.js가 새로 설치됐다면 꼭 하세요. 안 하면 `start.bat`이 "Node.js not found"로 멈춥니다.
 5. `server/scripts/start.bat` / `start.sh`를 실행하세요. 브라우저에 QR이 열립니다.
@@ -117,7 +117,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 - 휴대폰·안경에서 지시하려면 앱 첫 화면의 **휴대폰·안경 지시 허용** 스위치를 켜세요. → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-앱-스위치-기본-꺼짐)
 - (선택) 음성 입력을 쓰려면 `server/whisper/setup`을 실행하고 `stop` → `start`로 서버를 다시 켠 뒤 앱에서 스위치를 켜세요. 자동 실행은 `autostart`에 포함됩니다. → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
 - 휴대폰·웹(Claude 앱)에서 Claude Code 대화를 보려면 → [Remote Control](#휴대폰웹에서-claude-code-대화-보기-remote-control-추천)
-- **(필수)** Claude 앱에 연결한 Fusion 360 MCP를 Claude Code로 가져오세요. → [MCP 가져오기](#claude-앱의-mcp예-fusion-360를-claude-code로-가져오기-필수)
+- **(필수)** Fusion 360 MCP를 Claude Code에 연결하세요. → [Fusion MCP 연결](#fusion-360-mcp를-claude-code에-연결하기-필수)
 
 > 개발 중에는 8~9번 대신 `npx evenhub qr`(플러그인 화면을 여는 QR)을 써도 됩니다. 10번 QR(서버 연결용)과는 다릅니다.
 
@@ -576,76 +576,38 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 - Remote Control을 켜기 전의 지난 대화는 앱에 나오지 않을 수 있습니다.
 - 공식 안내: [Remote Control](https://code.claude.com/docs/en/remote-control)
 
-## Claude 앱의 MCP(예: Fusion 360)를 Claude Code로 가져오기 (필수)
+## Fusion 360 MCP를 Claude Code에 연결하기 (필수)
 
-Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하는 방법입니다. 가져온 뒤에는 Claude Code가 Fusion 360을 똑같이 제어하고, 진행 상황은 이 앱(안경·휴대폰)과 Claude 앱(Remote Control)에서 보입니다.
+Autodesk 공식 **Fusion MCP Server**는 Fusion 360 안에서 켜지는 로컬 서버(`http://127.0.0.1:27182/mcp`)입니다. Claude 앱은 마켓플레이스(커넥터)로 여기에 붙고, Claude Code는 이 주소를 직접 등록하면 됩니다. 별도 설치·로그인은 없습니다.
 
-> `claude mcp add-from-claude-desktop`은 **macOS와 WSL에서만** 됩니다. Windows에서는 "Unsupported platform"이 나옵니다. 아래 방법으로 직접 추가하세요.
+### 1. Fusion 360에서 서버 켜기 (한 번)
 
-**먼저 확인하세요: 내 MCP는 어떤 방식인가요?** (Claude 앱 → 설정)
+1. Fusion 360을 켜세요.
+2. **Preferences(환경설정) → General(일반) → API**를 여세요.
+3. **Fusion MCP Server (runs locally on this device)**를 체크하세요.
+4. 같은 화면의 **포트 번호**를 확인하세요. 기본값은 `27182`입니다.
 
-| 설정 화면에서 보이는 곳 | 방식 |
-|---|---|
-| **확장 프로그램(Extensions)**에 "Autodesk Fusion — 컴퓨터에 설치됨" | **방법 A** (확장 프로그램) |
-| **개발자(Developer) → Edit Config**에 항목이 있음 | **방법 B** (설정 파일) |
-| **커넥터(Connectors)**에 주소로 추가함 | **방법 C** (원격 주소) |
+### 2. Claude Code에 등록 (한 번)
 
-### 방법 A: 확장 프로그램 (Windows 최신 Claude 앱)
+cmd에서 실행하세요.
+```
+claude mcp add --transport http autodesk-fusion --scope user http://127.0.0.1:27182/mcp
+```
+- 1-4에서 포트가 `27182`가 아니면 주소의 숫자를 바꾸세요.
+- `--scope user`: 모든 폴더에서 쓸 수 있게 등록합니다. (`user` 정확히. 오타면 "Invalid scope")
+- `claude mcp add-from-claude-desktop`은 Windows에서 안 됩니다("Unsupported platform"). 위 명령을 쓰세요.
 
-1. 탐색기 주소창에 아래를 붙여넣고 Enter를 누르세요.
-   ```
-   %APPDATA%\Claude\Claude Extensions
-   ```
-2. Fusion 관련 폴더를 여세요. 그 안의 **`manifest.json`**을 메모장으로 여세요.
-3. `"mcp_config"` 부분을 찾으세요. 예:
-   ```json
-   "mcp_config": {
-     "command": "node",
-     "args": ["${__dirname}/server/index.js"],
-     "env": { "FUSION_PORT": "${user_config.port}" }
-   }
-   ```
-4. 탐색기 주소창의 **폴더 경로를 복사**하세요. (`${__dirname}` 대신 넣을 값)
-5. cmd에서 실행하세요. `command`, `args`를 그대로 옮기고 `${__dirname}`만 4번 경로로 바꾸세요.
-   ```
-   claude mcp add fusion --scope user -- node "C:\Users\<이름>\AppData\Roaming\Claude\Claude Extensions\<폴더>\server\index.js"
-   ```
-   - `env`가 있으면 `--scope user` 뒤에 `-e 이름=값`을 붙이세요. `${user_config.…}` 값은 Claude 앱의 확장 설정 화면에 보이는 값을 넣으세요.
-   - `"command"`가 `"python"`이면 `node` 대신 `python`을 쓰세요.
+### 3. 확인
 
-### 방법 B: 설정 파일
-
-1. 탐색기 주소창에 `%APPDATA%\Claude`를 붙여넣고, `claude_desktop_config.json`을 메모장으로 여세요.
-2. `mcpServers` 아래 Fusion 항목의 `command`, `args`를 확인하세요. 예:
-   ```json
-   "fusion": { "command": "python", "args": ["C:/tools/fusion-mcp/server.py"] }
-   ```
-3. 같은 값으로 추가하세요.
-   ```
-   claude mcp add fusion --scope user -- python C:/tools/fusion-mcp/server.py
-   ```
-   - `env`가 있으면 `-e 이름=값`을 붙이세요.
-   - macOS / WSL은 `claude mcp add-from-claude-desktop --scope user`로 한 번에 가져올 수 있습니다.
-
-### 방법 C: 원격 주소
-
-1. 커넥터에 넣었던 주소를 복사하세요.
-2. 실행하세요.
-   ```
-   claude mcp add --transport http fusion --scope user <주소>
-   ```
-3. 로그인이 필요하면 Claude Code에서 `/mcp` → fusion → **Authenticate**를 누르세요.
-
-### 확인
-
-1. Fusion 360을 켜세요. (애드인이 필요한 MCP면 Utilities → Scripts and Add-Ins에서 실행)
-2. Claude Code에서 `/mcp`를 입력하세요. fusion이 **connected**면 끝입니다.
+1. Fusion 360을 켜고 문서를 하나 여세요.
+2. Claude Code에서 `/mcp`를 입력하세요. `autodesk-fusion`이 **connected**면 끝입니다.
 3. "Fusion에서 50mm 정육면체 만들어줘"처럼 시켜 보세요.
 
-- `--scope user`: 모든 폴더에서 쓸 수 있게 등록합니다. (`user` 정확히. 오타면 "Invalid scope")
-- Claude 앱이 확장 프로그램을 업데이트하면 폴더 경로가 바뀔 수 있습니다. 연결이 끊기면 `claude mcp remove fusion` 후 다시 추가하세요.
-- WSL의 Claude Code에서는 Windows의 Fusion에 연결되지 않을 수 있습니다. Windows에서 Claude Code를 실행하세요.
-- 공식 안내: [Claude Code MCP](https://code.claude.com/docs/en/mcp)
+- **Fusion이 켜져 있을 때만** 연결됩니다. Fusion을 껐다 켜면 Claude Code에서 `/mcp` → 다시 연결하세요.
+- Claude 앱의 마켓플레이스 커넥터는 그대로 둬도 됩니다. 같은 Fusion 서버를 함께 씁니다.
+- WSL의 Claude Code에서는 `127.0.0.1`이 Windows를 가리키지 않아 연결되지 않습니다. Windows에서 Claude Code를 실행하세요.
+- 제거: `claude mcp remove autodesk-fusion`
+- 공식 안내: [Connecting to the Autodesk Fusion MCP Server](https://help.autodesk.com/cloudhelp/ENU/ADSKMCP-FusionDesktopMcp/files/ADSKMCP_FusionDesktopMcp_connecting_to_the_fusion_mcp_server_html.html) · [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 
 ## 할 수 없는 것 (플랫폼 제약)
 
