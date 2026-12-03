@@ -75,6 +75,7 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
   // The same press can arrive twice: on sysEvent (knows left/right) and on textEvent/listEvent
   // (knows the list row). Hold each briefly and merge them into one input.
   let held: { g: Gesture; side: Side; index?: number } | null = null
+  let lastSwipe = { g: '', at: 0 }
   let timer = 0
   const flush = () => { if (held) vm.input(held.g, held.side, held.index); held = null }
   bridge.onEvenHubEvent((e: EvenHubEvent) => {
@@ -88,6 +89,11 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     const g = sg ?? (ev ? GESTURE[ev.eventType ?? OsEventTypeList.CLICK_EVENT] : undefined) // CLICK (0) may arrive as undefined
     if (!g) return
     const side = sg ? sideOf(sys!.eventSource) : undefined
+    if (g === 'up' || g === 'down') { // scroll: immediate; the same swipe may arrive twice within a few ms
+      if (Date.now() - lastSwipe.at > 150 || lastSwipe.g !== g) vm.input(g, side)
+      lastSwipe = { g, at: Date.now() }
+      return
+    }
     const index = e.listEvent ? e.listEvent.currentSelectItemIndex ?? 0 : undefined // row 0 may arrive as undefined
     if (held?.g === g) { held.side ??= side; held.index ??= index; return } // second half of the same press
     flush()

@@ -38,10 +38,15 @@ export function approvalScreen(a: Approval, session: string | undefined, more: n
   return { text: `! Allow ${a.tool}?${more ? ` (+${more})` : ''}  ${session ?? ''}\n━━━━━━━━━━━━━━━━\n${body}`, items: ['✓ Allow', '✕ Deny'] }
 }
 
-export function detailScreen(s: Session, note = ''): GlassesState {
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${note ? `\n${note}` : ''}\n━━━━━━━━━━━━━━━━`
-  const log = tail(s.lines, TEXT_LINES - head.split('\n').length)
-  return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: ['● R tap: speak  ·  R hold: cancel task', '◀ L tap: session list'] }
+// One action row only: with a single row every swipe hits the list edge, so the firmware reports it
+// (SCROLL_TOP / SCROLL_BOTTOM) and we scroll the log. Taps are told apart by temple.
+const DETAIL_ROW = ['R tap: speak · R hold: cancel · L tap: list · swipe: scroll']
+
+// back: how many lines up from the newest (0 = latest at the bottom).
+export function detailScreen(s: Session, note = '', back = 0): GlassesState {
+  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}${back ? `  ▲ ${back} up` : ''}${note ? `\n${note}` : ''}\n━━━━━━━━━━━━━━━━`
+  const log = tail(s.lines.slice(0, s.lines.length - back), TEXT_LINES - head.split('\n').length)
+  return { text: `${head}\n${log.join('\n') || '(no messages yet)'}`, items: DETAIL_ROW }
 }
 
 const NEW_ROW = '+ New session'
@@ -53,6 +58,7 @@ const byLive = (a: Session, b: Session) => Number(a.status === 'ended') - Number
 export class GlassesViewModel extends Observable<GlassesState> {
   private view: 'list' | 'detail' | 'new' = 'list'
   private page = 0 // session list page (older sessions further down)
+  private back = 0 // detail log scroll: lines up from the newest
   private rowActions: (() => void)[] = [] // what each visible list row does
   private overlay: GlassesState | null = null // recording / transcribing screen
   private selectedId: string | null = null
@@ -92,7 +98,13 @@ export class GlassesViewModel extends Observable<GlassesState> {
     if (this.view === 'detail' && s) {
       const a = this.pending
       if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
-      return this.set(detailScreen(s, note))
+      this.back = Math.min(this.back, Math.max(0, s.lines.length - 1))
+      return this.set(detailScreen(s, note, this.back))
+    }
+    // The open session can be briefly missing from an update (e.g. a reconnect snapshot while the PC swaps its
+    // window): stay on it instead of dropping to the list.
+    if (this.view === 'detail' && this.selectedId) {
+      return this.set({ text: `[ OPEN ] …\n━━━━━━━━━━━━━━━━\nUpdating session...${note ? `\n${note}` : ''}`, items: DETAIL_ROW })
     }
     this.view = 'list'
     const waiting = this.approvals.length ? `! ${this.approvals.length} approval waiting - open a session\n` : ''
@@ -119,7 +131,11 @@ export class GlassesViewModel extends Observable<GlassesState> {
     // Right long press on an open session = cancel the running task (double-tap is the OS-style exit on the list,
     // so cancel gets its own gesture). Swipes move the list in firmware.
     if (g === 'hold') return void (side !== 'L' && this.view === 'detail' && this.selected && !this.holding && this.cancelTask())
-    if (g === 'release' || g === 'up' || g === 'down') return
+    if (g === 'up' || g === 'down') { // log scroll on an open session (lists move in firmware elsewhere)
+      if (this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 2 : -2)); this.sync() }
+      return
+    }
+    if (g === 'release') return
     const row = index ?? (side === 'L' ? 1 : 0)
     if (this.holding) { // recording: tap = send, double-tap or the Discard row = discard
       if (g === 'double' || (side === undefined && row === 1)) void this.discardRecording()
@@ -132,7 +148,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
       return
     }
     if (this.view === 'new' || (this.view === 'detail' && this.selected)) {
-      const back = side ? side === 'L' : row === 1
+      const back = side === 'L' || (this.view === 'new' && side === undefined && row === 1)
       if (g === 'double') return back ? this.openList() : undefined // right double-tap does nothing here (never exits)
       return back ? this.openList() : void this.holdStart()
     }
@@ -154,6 +170,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     const s = this.sessions[index]
     if (!s) return
     this.selectedId = s.id
+    this.back = 0
     this.view = 'detail'
     this.sync()
   }
