@@ -23,6 +23,7 @@ node -v || (echo Node.js not found after install. Open a new terminal and re-run
 echo == 2/3 server packages + tokens
 call npm install --omit=dev --no-audit --no-fund || goto fail
 node relay\token.mjs
+node relay\hooks-install.mjs || goto fail
 
 echo == 3/3 cloud relay on your Cloudflare account (a browser window opens once to log in)
 node worker\deploy.mjs || goto fail

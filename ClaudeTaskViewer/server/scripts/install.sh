@@ -30,6 +30,7 @@ fi
 echo "== 2/3 server packages + tokens"
 npm install --omit=dev --no-audit --no-fund
 node relay/token.mjs
+node relay/hooks-install.mjs
 
 echo "== 3/3 cloud relay on your Cloudflare account (a browser window opens once to log in)"
 node worker/deploy.mjs

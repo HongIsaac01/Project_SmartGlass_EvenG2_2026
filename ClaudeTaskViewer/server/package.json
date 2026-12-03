@@ -1,7 +1,7 @@
 {
   "name": "claude-task-viewer-server",
   "private": true,
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "PC side of Claude Task Viewer: local relay, Claude Code hook, cloud relay (Cloudflare Worker), optional local Whisper.",
   "type": "module",
   "engines": {
@@ -12,8 +12,9 @@
     "token": "node relay/token.mjs",
     "token:rotate": "node relay/token.mjs --rotate",
     "qr": "node relay/qr.mjs",
-    "test": "node --test relay/summarize.test.mjs",
-    "deploy": "node worker/deploy.mjs"
+    "test": "node --test relay/summarize.test.mjs relay/hooks-install.test.mjs",
+    "deploy": "node worker/deploy.mjs",
+    "hooks": "node relay/hooks-install.mjs"
   },
   "dependencies": {
     "qrcode-terminal": "^0.12.0"

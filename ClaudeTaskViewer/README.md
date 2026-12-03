@@ -83,12 +83,11 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 
 1. Cloudflare에서 Hello World Worker를 배포하세요. → [4-1](#4-1-cloudflare-계정-준비-한-번-약-3분)
 2. `ClaudeTaskViewer/server/scripts/install.bat` (Windows) / `install.sh` (Linux)를 실행하세요.
-   - Node.js, 토큰, 중계 서버 배포는 자동으로 진행됩니다.
+   - Node.js, 토큰, Claude Code hook 연결, 중계 서버 배포는 자동으로 진행됩니다.
    - Worker 이름을 입력하세요. 주소 앞부분이 됩니다. (Enter = `claude-task-viewer`)
    - 브라우저가 열리면 Cloudflare에 로그인하고 **Allow**를 누르세요.
    - 마지막에 **Relay URL**이 나옵니다. 자동 저장됩니다.
-3. Claude Code에 hook을 연결하세요. → [3단계](#3단계-claude-code-hooks-연결)
-4. `server/scripts/start.bat` / `start.sh`를 실행하세요. QR이 나옵니다.
+3. `server/scripts/start.bat` / `start.sh`를 실행하세요. QR이 나옵니다.
 
 ### B. 플러그인 설치
 
@@ -102,7 +101,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 
 ### C. 연결
 
-10. 플러그인에서 **QR로 연결**을 누르고 A-4의 QR을 스캔하세요.
+10. 플러그인에서 **QR로 연결**을 누르고 A-3의 QR을 스캔하세요.
 
 ### 매일 사용
 
@@ -215,19 +214,15 @@ npm run relay
 
 ## 3단계: Claude Code hooks 연결
 
-`server/relay/claude-settings.example.json`의 `hooks` 부분을 Claude Code 사용자 설정에 합칩니다.
+**자동으로 됩니다.** `install`을 실행하면 Claude Code 설정(`~/.claude/settings.json`)에 hook이 추가됩니다.
 
-| Claude Code 실행 위치 | 설정 파일 |
-|---|---|
-| Linux / WSL | `~/.claude/settings.json` |
-| Windows | `%USERPROFILE%\.claude\settings.json` |
+- 파일이 없으면 새로 만듭니다. 기존 설정과 다른 hook은 그대로 둡니다.
+- 경로는 지금 폴더 위치로 자동으로 채워집니다. 직접 복붙하지 않아도 됩니다.
+- 폴더를 옮겼다면 `server` 폴더에서 `npm run hooks`를 다시 실행하세요.
+- 제거하려면 `node relay/hooks-install.mjs --remove`를 실행하세요. 직전 설정은 `settings.json.bak`에 남습니다.
+- Claude Code를 WSL에서 쓰면 WSL 안에서 `install.sh`를 실행하세요. (Windows용과 설정 파일 위치가 다릅니다)
 
-`/ABSOLUTE/PATH/TO/ClaudeTaskViewer`를 실제 경로로 바꿉니다.
-
-- WSL 예: `node "/home/me/projects/ClaudeTaskViewer/server/relay/hook.mjs"`
-- Windows 예: `node "C:/Users/me/ClaudeTaskViewer/server/relay/hook.mjs"` (슬래시 `/` 사용 권장)
-
-> 이미 `hooks`가 있다면 덮어쓰지 말고 이벤트별 배열에 항목을 **추가**하세요.
+직접 넣고 싶으면 `server/relay/claude-settings.example.json`의 `hooks`를 설정 파일에 합치고, `/ABSOLUTE/PATH/TO/ClaudeTaskViewer`를 실제 폴더 경로로 바꾸세요. 모든 항목이 같은 `hook.mjs` 하나를 가리킵니다.
 
 참고:
 - hook은 `curl`이나 셸 변수 없이 Node로만 동작하므로 WSL과 Windows에서 같은 방식으로 씁니다.
