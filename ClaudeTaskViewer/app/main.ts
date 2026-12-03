@@ -1,5 +1,5 @@
 // Composition root: build Model -> ViewModels -> Views and wire them together.
-import { waitForEvenAppBridge } from '@evenrealities/even_hub_sdk'
+import { DeviceConnectType, waitForEvenAppBridge } from '@evenrealities/even_hub_sdk'
 import { createStorage } from './core/storage'
 import { scanPairing } from './core/pairing'
 import { createRecorder } from './core/recorder'
@@ -19,5 +19,10 @@ const phone = new PhoneViewModel(relay, () => scanPairing(bridge), recorder, sto
 const glasses = new GlassesViewModel(relay, () => bridge.shutDownPageContainer(1), recorder)
 
 bindGlassesView(bridge, glasses)
+
+// Phone shows "connect your glasses" while the G2 is not linked to the Even app.
+const glassesState = (t?: string) => t === DeviceConnectType.Connected ? 'connected' : t ? 'off' : 'unknown'
+bridge.getDeviceInfo().then(d => phone.setGlasses(glassesState(d?.status?.connectType))).catch(() => {})
+bridge.onDeviceStatusChanged(s => phone.setGlasses(glassesState(s.connectType)))
 bindPhoneView(document.querySelector<HTMLElement>('#app')!, phone)
 relay.start()

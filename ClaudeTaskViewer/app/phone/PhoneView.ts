@@ -118,17 +118,25 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
       <section class="card">
         <h2 class="t5">중계 서버</h2>
         <p class="muted small server-url">${st.url ? esc(st.url) : '주소 없음 (.env 설정 후 다시 빌드)'}</p>
-        <button class="btn-weak" type="button" data-scan>QR로 연결</button>
         ${st.notice ? `<p class="notice">${esc(st.notice)}</p>` : ''}
+        ${st.token && !st.editConn ? `
+        <button class="btn-weak" type="button" data-edit-conn>다시 연결하기</button>` : `
+        <button class="btn-weak" type="button" data-scan>QR로 연결</button>
         <p class="divider">또는 직접 입력</p>
         <form data-form>
           <label class="field"><span>보기 토큰</span>
             <input name="token" type="password" required autocomplete="off" value="${esc(st.token)}" /></label>
           <label class="field"><span>제어 토큰 (선택)</span>
             <input name="control" type="password" autocomplete="off" placeholder="지시·허용·음성 입력에 필요" value="${esc(st.control)}" /></label>
-          <button class="btn-primary" type="submit">${st.conn === 'off' ? '연결하기' : '다시 연결하기'}</button>
-        </form>
+          <button class="btn-primary" type="submit">연결하기</button>
+          ${st.token ? '<button class="text-btn" type="button" data-edit-cancel>취소</button>' : ''}
+        </form>`}
       </section>
+      ${st.glasses === 'off' ? `
+      <section class="card">
+        <h2 class="t5">안경을 연결하세요</h2>
+        <p class="muted small">Even 앱에서 G2 안경을 연결하고 착용하세요. 연결되면 안경에 세션 목록이 나타납니다.</p>
+      </section>` : ''}
       ${approvalCards(st.approvals)}
       ${st.hasControl ? `
       <section class="card switch-row">
@@ -167,6 +175,8 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
   root.querySelectorAll<HTMLElement>('[data-allow]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.allow!, true)))
   root.querySelectorAll<HTMLElement>('[data-deny]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.deny!, false)))
   root.querySelector('[data-scan]')?.addEventListener('click', () => vm.scan())
+  root.querySelector('[data-edit-conn]')?.addEventListener('click', () => vm.editConnection(true))
+  root.querySelector('[data-edit-cancel]')?.addEventListener('click', () => vm.editConnection(false))
   root.querySelector('[data-back]')?.addEventListener('click', () => vm.select(null))
   root.querySelectorAll<HTMLElement>('[data-id]').forEach(el => el.addEventListener('click', () => vm.select(el.dataset.id!)))
 }
