@@ -20,6 +20,10 @@ if (pkg) {
   manifest.package_id = pkg
 } else console.warn('[manifest] CTV_PACKAGE_ID not set in .env — package_id left unchanged.')
 
+// Your build version (bumped by npm run beta); the template's version is only the starting point.
+const ver = (process.env.CTV_APP_VERSION || '').trim()
+if (/^\d+\.\d+\.\d+$/.test(ver)) manifest.version = ver
+
 const raw = process.env.CTV_RELAY_ORIGINS || ''
 if (!raw.trim()) console.warn('[manifest] CTV_RELAY_ORIGINS not set in .env — whitelist left unchanged.')
 

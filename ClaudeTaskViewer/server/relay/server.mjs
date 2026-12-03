@@ -8,14 +8,15 @@ import { randomUUID, timingSafeEqual } from 'node:crypto'
 import { existsSync } from 'node:fs'
 import { basename } from 'node:path'
 import { summarize } from './summarize.mjs'
-import { loadEnv } from './env.mjs'
+import { loadEnv, setEnv } from './env.mjs'
 import { startBridge } from './bridge.mjs'
 
 loadEnv()
 const PORT = Number(process.env.PORT ?? 8788)
 const VIEW_TOKEN = process.env.CTV_TOKEN
 const CONTROL_TOKEN = process.env.CTV_CONTROL_TOKEN
-const REMOTE_ON = process.env.CTV_REMOTE_CONTROL === '1' && !!CONTROL_TOKEN
+// Switched from the app (POST /remote, control token only); saved to server/.env so it survives restarts.
+let remoteOn = process.env.CTV_REMOTE_CONTROL === '1' && !!CONTROL_TOKEN
 const WHISPER_URL = (process.env.CTV_WHISPER_URL || 'http://127.0.0.1:8789').replace(/\/$/, '')
 const CLAUDE_BIN = process.env.CTV_CLAUDE_BIN || 'claude'
 // Relay on Windows, Claude Code inside WSL: run `wsl --cd <cwd> -- claude ...` instead.
@@ -80,7 +81,7 @@ function readBody(req, limit) {
 
 const pub = ({ id, name, status, updatedAt, lines, running }) => ({ id, name, status, updatedAt, lines, running: !!running })
 const pubApproval = ({ id, sessionId, tool, summary, createdAt }) => ({ id, sessionId, tool, summary, createdAt })
-const caps = () => ({ remote: REMOTE_ON, stt: REMOTE_ON && sttReady })
+const caps = () => ({ remote: remoteOn, stt: remoteOn && sttReady })
 const snapshot = () => ({
   type: 'snapshot',
   sessions: [...sessions.values()].map(pub),
@@ -181,7 +182,7 @@ async function probeStt() {
     broadcast({ type: 'caps', caps: caps() })
   }
 }
-if (REMOTE_ON) { probeStt(); setInterval(probeStt, 15_000) }
+probeStt(); setInterval(() => remoteOn && probeStt(), 15_000)
 
 const str = (v, max) => (typeof v === 'string' ? v.slice(0, max) : '')
 
@@ -210,7 +211,17 @@ http.createServer(async (req, res) => {
 
     // Everything below changes things on this PC: control token + remote switch required.
     if (role !== 'control') return send(res, 403, { error: 'control token required' })
-    if (!REMOTE_ON) return send(res, 403, { error: 'remote control is off (CTV_REMOTE_CONTROL=1)' })
+
+    if (route === 'POST /remote') { // app switch: allow phone/glasses instructions
+      const b = JSON.parse(await readBody(req, MAX_BODY))
+      remoteOn = b.on === true
+      setEnv('CTV_REMOTE_CONTROL', remoteOn ? '1' : '0')
+      if (remoteOn) await probeStt()
+      broadcast({ type: 'caps', caps: caps() })
+      return send(res, 200, { remote: remoteOn })
+    }
+
+    if (!remoteOn) return send(res, 403, { error: '앱에서 "휴대폰·안경 지시 허용"을 켜세요' })
 
     if (route === 'POST /prompt') {
       const b = JSON.parse(await readBody(req, MAX_BODY))
@@ -253,8 +264,8 @@ http.createServer(async (req, res) => {
 
   send(res, 404, { error: 'not found' })
 }).listen(PORT, () => { // all interfaces: WSL hooks may reach a Windows relay via the host IP
-  console.log(`relay on :${PORT} (remote control ${REMOTE_ON ? 'ON' : 'off'})`)
+  console.log(`relay on :${PORT} (remote control ${remoteOn ? 'ON' : 'off'})`)
   const { CTV_WORKER_URL: workerUrl, CTV_AGENT_SECRET: secret } = process.env
   if (!workerUrl || !secret) return console.log('cloud relay not set up — run: node worker/deploy.mjs')
-  bridge = startBridge({ workerUrl, secret, viewToken: VIEW_TOKEN, controlToken: CONTROL_TOKEN, remoteOn: REMOTE_ON, port: PORT, snapshot })
+  bridge = startBridge({ workerUrl, secret, viewToken: VIEW_TOKEN, controlToken: CONTROL_TOKEN, port: PORT, snapshot })
 })

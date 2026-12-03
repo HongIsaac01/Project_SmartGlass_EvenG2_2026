@@ -40,7 +40,7 @@ const helpSheet = (st: PhoneState) => !st.help ? '' : `
 
     <h3 class="t6 strong">✍️ 이어서 지시하기 <span class="muted">(선택)</span></h3>
     <p>세션을 열고 아래 입력칸에 할 일을 적어 보내면, PC의 Claude가 그 대화를 이어서 작업해요.</p>
-    <p class="muted">처음엔 꺼져 있어요. 쓰려면 PC의 <code>server/.env</code>에 <code>CTV_REMOTE_CONTROL=1</code>을 넣고 서버를 다시 켠 뒤, 새 QR로 한 번 더 연결해주세요. 끄려면 그 줄을 지우고 서버를 다시 켜면 돼요.</p>
+    <p class="muted">처음엔 꺼져 있어요. 첫 화면의 <b>휴대폰·안경 지시 허용</b>을 켜면 돼요. 스위치가 안 보이면 PC의 최신 QR로 다시 연결하세요.</p>
 
     <h3 class="t6 strong">✅ 허용할지 물어볼 때</h3>
     <p>Claude가 파일을 읽고 고치는 건 바로 진행돼요. 명령 실행처럼 조심해야 하는 일은 먼저 물어봐요.</p>
@@ -73,7 +73,7 @@ const sttGuide = (st: PhoneState) => !st.sttGuide ? '' : `
       <li>모델 다운로드(약 1.6GB)가 끝나면 서버를 다시 시작</li>
       <li>이 화면에서 다시 음성 입력을 켜기</li>
     </ol>
-    <p class="muted small">NVIDIA GPU가 있으면 GPU로, 없으면 CPU로 돌아요. 원격 제어(CTV_REMOTE_CONTROL=1)도 켜져 있어야 해요.</p>
+    <p class="muted small">NVIDIA GPU가 있으면 GPU로, 없으면 CPU로 돌아요. 첫 화면의 "휴대폰·안경 지시 허용"도 켜져 있어야 해요.</p>
     <button class="btn-primary" data-guide-close>확인</button>
   </section>`
 
@@ -107,7 +107,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
           ${st.sttEnabled ? `<button class="${st.recording ? 'btn-danger' : 'btn-weak'}" data-mic>${st.recording ? '■ 듣는 중… 눌러서 끝내기' : '🎙 음성으로 입력'}</button>` : ''}
           <button class="btn-primary" data-send ${selected.running || st.sending ? 'disabled' : ''}>${selected.running ? '실행 중…' : st.sending ? '보내는 중…' : '보내기'}</button>
         </div>
-      </section>` : `<p class="muted small hint">이어서 지시하려면 PC에서 원격 제어를 켜고 QR로 다시 연결하세요.</p>`}
+      </section>` : `<p class="muted small hint">${st.hasControl ? '이어서 지시하려면 첫 화면에서 "휴대폰·안경 지시 허용"을 켜세요.' : '이어서 지시하려면 PC에서 새로 나온 QR로 다시 연결하세요.'}</p>`}
       <ol class="log">${selected.lines.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ol>
     </main>${sttGuide(st)}${helpSheet(st)}` : `
     <header class="top">
@@ -130,6 +130,11 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
         </form>
       </section>
       ${approvalCards(st.approvals)}
+      ${st.hasControl ? `
+      <section class="card switch-row">
+        <span><span class="t6 strong">휴대폰·안경 지시 허용</span><br /><span class="muted small">켜면 여기서 Claude에게 지시하고, 도구 사용을 허용/거부해요</span></span>
+        <button class="switch ${st.caps.remote ? 'on' : ''}" role="switch" aria-checked="${st.caps.remote}" aria-label="휴대폰·안경 지시 허용" data-remote ${st.conn === 'connected' ? '' : 'disabled'}></button>
+      </section>` : ''}
       ${st.canControl ? `
       <section class="card switch-row">
         <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 · 안경 길게 누르기 → 내 PC의 Whisper</span></span>
@@ -157,6 +162,7 @@ function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
   root.querySelector('[data-help]')?.addEventListener('click', () => vm.showHelp(true))
   root.querySelectorAll('[data-help-close]').forEach(el => el.addEventListener('click', () => vm.showHelp(false)))
   root.querySelector('[data-stt]')?.addEventListener('click', () => vm.toggleStt())
+  root.querySelector('[data-remote]')?.addEventListener('click', () => vm.toggleRemote())
   root.querySelectorAll('[data-guide-close]').forEach(el => el.addEventListener('click', () => vm.closeGuide()))
   root.querySelectorAll<HTMLElement>('[data-allow]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.allow!, true)))
   root.querySelectorAll<HTMLElement>('[data-deny]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.deny!, false)))

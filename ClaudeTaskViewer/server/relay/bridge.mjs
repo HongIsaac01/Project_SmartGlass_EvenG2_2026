@@ -5,9 +5,9 @@
 import { createHash } from 'node:crypto'
 
 const sha = s => (s ? createHash('sha256').update(s).digest('hex') : '')
-const CALLS = new Set(['/prompt', '/approval/decide', '/transcribe'])
+const CALLS = new Set(['/prompt', '/approval/decide', '/transcribe', '/remote'])
 
-export function startBridge({ workerUrl, secret, viewToken, controlToken, remoteOn, port, snapshot }) {
+export function startBridge({ workerUrl, secret, viewToken, controlToken, port, snapshot }) {
   const base = workerUrl.replace(/^http/, 'ws').replace(/\/$/, '')
   const local = `http://127.0.0.1:${port}`
   let ws = null
@@ -39,7 +39,7 @@ export function startBridge({ workerUrl, secret, viewToken, controlToken, remote
     ws.onopen = () => {
       retry = 1000
       console.log(`cloud relay connected: ${workerUrl}`)
-      send({ type: 'tokens', view: sha(viewToken), control: remoteOn ? sha(controlToken) : '' })
+      send({ type: 'tokens', view: sha(viewToken), control: controlToken ? sha(controlToken) : '' })
       send({ to: 'phones', data: snapshot() })
       ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send('ping'), 30_000)
     }

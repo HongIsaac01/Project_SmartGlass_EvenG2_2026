@@ -67,6 +67,11 @@ export class RelayViewModel extends Observable<RelayState> {
     return this.call('/prompt', { sessionId, text })
   }
 
+  // App switch for phone/glasses instructions; the PC broadcasts the new caps back.
+  async setRemote(on: boolean): Promise<boolean> {
+    return this.call('/remote', { on })
+  }
+
   async decide(id: string, allow: boolean): Promise<boolean> {
     // Optimistic: hide it now; the relay broadcasts the real list right after.
     this.set({ approvals: this.state.approvals.filter(a => a.id !== id) })

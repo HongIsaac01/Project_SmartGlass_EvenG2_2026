@@ -8,6 +8,7 @@ import type { RelayState, RelayViewModel } from '../core/RelayViewModel'
 export interface PhoneState extends RelayState {
   selected: Session | null
   canControl: boolean
+  hasControl: boolean // control token present: the remote switch can be shown
   sttEnabled: boolean // user switch in the app
   sttGuide: boolean // show the "install the model first" sheet
   help: boolean // user guide popup
@@ -42,6 +43,7 @@ export class PhoneViewModel extends Observable<PhoneState> {
     return {
       ...r, ...local, selected,
       canControl: relay.canControl,
+      hasControl: !!r.control,
       pendingForSelected: selected ? r.approvals.filter(a => a.sessionId === selected.id) : r.approvals,
     }
   }
@@ -84,6 +86,8 @@ export class PhoneViewModel extends Observable<PhoneState> {
   }
 
   closeGuide() { this.sync({ sttGuide: false }) }
+
+  toggleRemote() { this.relay.setRemote(!this.relay.state.caps.remote) }
 
   showHelp(help: boolean) { this.sync({ help }) }
 
