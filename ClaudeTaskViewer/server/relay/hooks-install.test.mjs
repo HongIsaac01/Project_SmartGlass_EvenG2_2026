@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { merge } from './hooks-install.mjs'
+import { merge, toWin, toWsl } from './hooks-install.mjs'
 
 const tpl = { hooks: { Stop: [{ hooks: [{ type: 'command', command: 'node "/ABSOLUTE/PATH/TO/ClaudeTaskViewer/server/relay/hook.mjs"' }] }] } }
 const other = { matcher: '*', hooks: [{ type: 'command', command: 'echo hi' }] }
@@ -22,4 +22,9 @@ test('re-run does not duplicate; path updates', () => {
 test('remove leaves only other hooks', () => {
   const r = merge(merge({ hooks: { Stop: [other] } }, tpl, '/a/relay/hook.mjs'), tpl, '', true)
   assert.deepEqual(r.hooks.Stop, [other])
+})
+
+test('WSL <-> Windows path conversion', () => {
+  assert.equal(toWin('/mnt/c/Users/me/ctv/server/relay/hook.mjs'), 'C:/Users/me/ctv/server/relay/hook.mjs')
+  assert.equal(toWsl('C:/Users/me/ctv/server/relay/hook.mjs'), '/mnt/c/Users/me/ctv/server/relay/hook.mjs')
 })

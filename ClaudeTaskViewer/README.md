@@ -220,7 +220,7 @@ npm run relay
 - 경로는 지금 폴더 위치로 자동으로 채워집니다. 직접 복붙하지 않아도 됩니다.
 - 폴더를 옮겼다면 `server` 폴더에서 `npm run hooks`를 다시 실행하세요.
 - 제거하려면 `node relay/hooks-install.mjs --remove`를 실행하세요. 직전 설정은 `settings.json.bak`에 남습니다.
-- Claude Code를 WSL에서 쓰면 WSL 안에서 `install.sh`를 실행하세요. (Windows용과 설정 파일 위치가 다릅니다)
+- 설정 위치는 자동으로 찾습니다. Windows와 WSL 양쪽에 Claude Code 설정이 있으면 목록이 나옵니다. 번호를 입력하세요.
 
 직접 넣고 싶으면 `server/relay/claude-settings.example.json`의 `hooks`를 설정 파일에 합치고, `/ABSOLUTE/PATH/TO/ClaudeTaskViewer`를 실제 폴더 경로로 바꾸세요. 모든 항목이 같은 `hook.mjs` 하나를 가리킵니다.
 
