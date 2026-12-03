@@ -1,6 +1,5 @@
 // Prints a QR the plugin can scan to fill in its token(s).
 // The relay URL is not included: the plugin build already has it (CTV_RELAY_ORIGINS).
-import qrcode from 'qrcode-terminal'
 import QRCode from 'qrcode-terminal/vendor/QRCode/index.js'
 import QRErrorCorrectLevel from 'qrcode-terminal/vendor/QRCode/QRErrorCorrectLevel.js'
 import { writeFileSync } from 'node:fs'
@@ -22,10 +21,8 @@ const control = process.env.CTV_CONTROL_TOKEN || ''
 const payload = `ctv://pair?token=${encodeURIComponent(token)}`
   + (control ? `&control=${encodeURIComponent(control)}` : '')
 console.log('This QR can control Claude Code on this PC. Do not share it.')
-console.log('\nScan in Claude Task Viewer → "QR로 연결"\n')
-qrcode.generate(payload, { small: true })
 
-// Terminal QRs often fail to scan (font line gaps, dark themes), so also open a clean black-on-white one in the browser.
+// The QR is shown in the browser only: terminal QRs often fail to scan (font line gaps, dark themes).
 // qr.html holds the token(s): it is git-ignored and left out of release zips.
 export function qrSvg(text) {
   const q = new QRCode(-1, QRErrorCorrectLevel.M)
@@ -38,7 +35,7 @@ export function qrSvg(text) {
 }
 const file = fileURLToPath(new URL('../qr.html', import.meta.url))
 writeFileSync(file, `<!doctype html><meta charset="utf-8"><title>Claude Task Viewer QR</title><body style="margin:0;display:grid;place-items:center;min-height:100vh;background:#fff;font-family:sans-serif"><div style="text-align:center"><div style="width:min(80vmin,520px)">${qrSvg(payload)}</div><p>Claude Task Viewer → QR로 연결 → 이 화면을 찍으세요.</p></div>`, { mode: 0o600 })
-console.log(`\nIf scanning fails, open this file (it opens automatically when possible): ${file}`)
+console.log(`Pairing QR opened in your browser. Scan it in Claude Task Viewer → "QR로 연결".\nIf no browser opened, open this file: ${file}`)
 if (!process.argv.includes('--no-open')) {
   const open = process.platform === 'win32' ? ['cmd', ['/c', 'start', '', file]] : process.env.WSL_DISTRO_NAME ? null : ['xdg-open', [file]]
   if (open) spawn(open[0], open[1], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref()

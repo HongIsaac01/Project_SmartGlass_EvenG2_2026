@@ -94,7 +94,7 @@ A를 먼저 하고 B·C는 나중에 해도 됩니다.
 3. Claude 앱의 Fusion 360 MCP를 Claude Code로 가져오세요. → [MCP 가져오기](#claude-앱의-mcp예-fusion-360를-claude-code로-가져오기-필수)
 4. **Windows: PC를 다시 시작하세요.** (또는 로그아웃 후 다시 로그인)
    - 2번에서 Node.js가 새로 설치됐다면 꼭 하세요. 안 하면 `start.bat`이 "Node.js not found"로 멈춥니다.
-5. `server/scripts/start.bat` / `start.sh`를 실행하세요. QR이 터미널과 브라우저에 나옵니다.
+5. `server/scripts/start.bat` / `start.sh`를 실행하세요. 브라우저에 QR이 열립니다.
 
 ### B. 플러그인 설치
 
@@ -438,11 +438,11 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 
 **방법 1: QR로 연결 (추천)**
 1. PC에서 `npm run qr` 실행 (또는 `server/scripts/start.sh`나 `scripts\start.bat` 실행 시 자동 출력)
-2. 플러그인에서 **QR로 연결** → 카메라로 터미널의 QR 촬영
+2. 플러그인에서 **QR로 연결** → 카메라로 브라우저에 열린 QR 촬영
 3. 토큰이 자동 입력되고 바로 연결됩니다.
 
 - QR에는 **토큰만** 들어 있습니다 (`ctv://pair?token=...&control=...`). **QR 화면을 공유하지 마세요.**
-- `start`를 실행하면 **브라우저에도 큰 QR이 열립니다.** 터미널 QR이 안 찍히면 브라우저 QR을 찍으세요. (자동으로 안 열리면 `server/qr.html`을 여세요)
+- `start`를 실행하면 **브라우저에 QR이 열립니다.** (자동으로 안 열리면 `server/qr.html`을 여세요)
 - 서버 주소는 QR에 없습니다. 플러그인을 빌드할 때 `.env`의 `CTV_RELAY_ORIGINS` **첫 번째 주소**가 앱에 들어가고, 휴대폰 화면에 표시됩니다.
 - 휴대폰 카메라 권한(`camera`)을 사용합니다.
 

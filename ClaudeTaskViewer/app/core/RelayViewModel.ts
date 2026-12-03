@@ -55,7 +55,7 @@ export class RelayViewModel extends Observable<RelayState> {
   applyPairing(result: Pairing | 'cancel' | 'invalid') {
     if (result === 'cancel') return
     if (result === 'invalid') {
-      this.set({ notice: 'QR을 읽지 못했어요. 터미널의 QR이 화면에 꽉 차게 다시 찍어주세요.' })
+      this.set({ notice: 'QR을 읽지 못했어요. PC 브라우저에 열린 QR이 화면에 꽉 차게 다시 찍어주세요.' })
       return
     }
     this.connect(result.token, result.control)
