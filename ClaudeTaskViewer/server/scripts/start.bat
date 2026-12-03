@@ -5,7 +5,7 @@ setlocal
 pushd "%~dp0.." || exit /b 1
 if "%PORT%"=="" set PORT=8788
 
-where node >nul 2>nul || (echo Node.js not found. Run scripts\install.bat first. & popd & exit /b 1)
+where node >nul 2>nul || (echo Node.js not found. Run scripts\install.bat first. & goto fail)
 if not exist node_modules call npm install --omit=dev --no-audit --no-fund
 if not exist .env node relay\token.mjs >nul
 
@@ -14,7 +14,12 @@ if %errorlevel%==0 (
   echo Relay already running on port %PORT%.
 ) else (
   start "CTV relay" /min cmd /c "node relay\server.mjs >> relay.log 2>&1"
-  timeout /t 2 /nobreak >nul
+  timeout /t 3 /nobreak >nul
+  netstat -ano | findstr /R /C:":%PORT% .*LISTENING" >nul || (
+    echo Relay did not start. Last lines of relay.log:
+    powershell -NoProfile -Command "Get-Content relay.log -Tail 15"
+    goto fail
+  )
   echo Relay started, log: relay.log
 )
 
@@ -27,5 +32,17 @@ findstr /B /C:"CTV_STT=1" .env >nul 2>nul && (
 )
 
 
-if /I not "%~1"=="--no-qr" node relay\qr.mjs
+if /I "%~1"=="--no-qr" (popd & exit /b 0)
+node relay\qr.mjs
+echo.
+echo The relay keeps running in the background (minimized "CTV relay" window). Stop: scripts\stop.bat
 popd
+pause
+exit /b 0
+
+:fail
+echo.
+echo [X] Start failed. Read the message above.
+popd
+pause
+exit /b 1
