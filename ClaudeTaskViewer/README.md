@@ -27,17 +27,33 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 ## 처음 설정 순서 (한눈에)
 
-| # | 할 일 | 어디서 | 자세히 |
-|---|---|---|---|
-| 1 | **설치 스크립트 실행**: `server/scripts/install.bat`(Windows) 또는 `install.sh`(Linux) → Node.js, 토큰, Cloudflare 로그인, Worker 배포까지 자동 | PC | 준비물, 4단계 |
-| 2 | 서버 켜기: `server/scripts/start.sh` 또는 `start.bat` → 토큰 자동 생성 | PC | 2단계, 실행 스크립트 |
-| 3 | Claude Code hooks 설정에 `hook.mjs` 경로 넣기 | PC | 3단계 |
-| 4 | 설치 마지막에 나온 Relay URL(`https://claude-task-viewer.….workers.dev`) 확인 | PC | 4단계 |
-| 5 | `ClaudeTaskViewer/.env`에 내 앱 ID와 Relay URL 적기 | PC | 4-4 |
-| 6 | 플러그인 설치: `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install (처음엔 앱 등록·테스터 수락 필요) | PC → 휴대폰 | 5단계 |
-| 7 | 플러그인에서 **QR로 연결** → 서버가 출력한 QR 스캔 (토큰 자동 입력) | 휴대폰 | 5단계 |
-| 8 | (선택) 원격 제어: `server/.env`에 `CTV_REMOTE_CONTROL=1` → 서버 재시작 → 새 QR로 다시 연결 | PC → 휴대폰 | 원격 제어 |
-| 9 | (선택) 음성 입력: `server/whisper/setup` 실행 → 앱에서 스위치 켜기 | PC → 휴대폰 | 음성 입력 |
+크게 **세 덩어리**입니다. 위에서부터 차례로 하면 되고, **A만 먼저 해두고 B·C는 나중에** 해도 됩니다.
+
+### A. PC 준비 (한 번만, 약 10분)
+
+준비물은 Cloudflare 계정 하나뿐입니다. Node.js는 없으면 스크립트가 설치하고, 이미 있으면 그냥 넘어갑니다.
+
+1. **Cloudflare 가입 + workers.dev 이름 정하기** → [4-1](#4-1-cloudflare-계정-준비-한-번-약-3분)
+2. **설치 스크립트 실행** → `server/scripts/install.bat` (Windows) / `install.sh` (Linux)
+   - 알아서 해주는 것: Node.js 확인·설치 → 토큰 생성 → 브라우저로 Cloudflare 로그인 → 중계 서버 배포
+   - 끝나면 **Relay URL**(`https://claude-task-viewer.<이름>.workers.dev`)이 출력됩니다. B에서 씁니다.
+3. **Claude Code에 hook 연결** → [3단계](#3단계-claude-code-hooks-연결)
+4. **서버 켜기** → `server/scripts/start.bat` / `start.sh` (QR이 출력됩니다. C에서 씁니다.)
+
+### B. 플러그인 만들어서 휴대폰에 설치 (한 번만)
+
+5. `ClaudeTaskViewer/.env`에 내 앱 ID와 A-2의 Relay URL 적기 → [4-4](#4-4-내-설정-적기-env)
+6. `npm run beta` → 휴대폰 Even 앱 → Me → Beta tester → Install → [5단계](#평소-사용-내-계정에-beta로-설치-최종-목표-심사-없음)
+
+### C. 연결 (한 번만)
+
+7. 플러그인에서 **QR로 연결** → A-4에서 나온 QR 스캔. 이제 안경과 휴대폰에 세션이 보입니다.
+
+### 그다음부터는
+
+- PC를 켤 때마다 `start` 실행만 하면 됩니다. 매번 하기 귀찮으면 `server/scripts/autostart` → [실행 스크립트](#실행-스크립트-켜기--끄기--자동-실행)
+- (선택) 휴대폰에서 지시 보내기: `server/.env`에 `CTV_REMOTE_CONTROL=1` → 서버 재시작 → 새 QR로 다시 연결 → [원격 제어](#원격-제어-앱에서-지시하고-안경에서-허용하기-선택-기본-꺼짐)
+- (선택) 음성 입력: `server/whisper/setup` 실행 → 앱에서 스위치 켜기 → [음성 입력](#음성-입력-로컬-whisper-선택-추가-설치)
 | 10 | (선택) 자동 실행 등록: `autostart install` | PC | 실행 스크립트 |
 
 개발 중에는 6번 대신 개발 모드(`evenhub qr`)를 쓸 수 있습니다. 그 QR은 **플러그인 화면을 여는 QR**이고, 7번은 **서버에 연결하는 QR**(토큰)이라 서로 다릅니다.
@@ -66,7 +82,7 @@ ClaudeTaskViewer/
 사용자는 **`server/` 폴더만** 있으면 됩니다. 휴대폰 쪽은 Even 앱에서 플러그인을 설치하면 끝입니다.
 
 1. [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases)에서 `claude-task-viewer-server-<버전>.zip`을 받아 압축을 풉니다.
-2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. Node.js가 없으면 설치하고, 토큰을 만들고, Cloudflare 로그인 → Worker 배포까지 이어서 진행합니다.
+2. 압축을 푼 폴더에서 **`scripts\install.bat`**(Windows) 또는 **`scripts/install.sh`**(Linux)를 실행합니다. (그 전에 [Cloudflare 가입](#4-1-cloudflare-계정-준비-한-번-약-3분)만 해두세요. Node.js는 없을 때만 설치하고 있으면 넘어갑니다.)
 3. 이후로는 `scripts\start.bat` / `scripts/start.sh`로 켭니다. (음성 입력을 쓸 때만 Python 3.9 이상 + `whisper/setup`)
 
 > Linux에서 실행 권한이 없다고 나오면 `chmod +x scripts/*.sh whisper/*.sh` 를 한 번 실행하세요.
@@ -183,32 +199,80 @@ PC 중계 서버 ──(밖으로 WebSocket, 비밀값)──▶ Worker ◀─�
 - **무료 플랜**으로 충분합니다. 연결은 [WebSocket Hibernation](https://developers.cloudflare.com/durable-objects/best-practices/websockets/)을 써서, 메시지가 없을 때는 실행 시간이 차감되지 않습니다. 무료 한도(하루 요청 10만·실행 13,000 GB-s)를 넘으면 요금이 아니라 그날 오류가 납니다 — [요금 안내](https://developers.cloudflare.com/durable-objects/platform/pricing/).
 - Worker는 세션 내용을 **저장하지 않고** 전달만 합니다. 저장하는 것은 토큰의 해시뿐입니다.
 
-### 4-1. 준비 (한 번)
-[Cloudflare 무료 가입](https://dash.cloudflare.com/sign-up)만 하면 됩니다.
+### 4-1. Cloudflare 계정 준비 (한 번, 약 3분)
 
-### 4-2. 설치 스크립트로 한 번에 (추천)
+1. **가입**: [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up) 에서 이메일로 무료 가입 → 받은 메일에서 이메일 인증.
+   - 결제 수단은 필요 없습니다. Workers 무료 플랜이 기본입니다.
+2. **workers.dev 이름 정하기** (Worker 주소의 가운데 부분):
+   - 대시보드 왼쪽 메뉴 **Compute (Workers) → Workers & Pages** 를 한 번 엽니다.
+   - 처음 열면 `<이름>.workers.dev` 하위 도메인을 정하라는 화면이 나옵니다. 원하는 이름(예: 영문 아이디)을 입력합니다.
+   - 이 화면이 안 나오면 이미 정해진 것입니다. 오른쪽 **Account details → Subdomain** 에서 확인할 수 있습니다.
+   - 안내: [workers.dev 하위 도메인](https://developers.cloudflare.com/workers/configuration/routing/workers-dev/)
+3. 결과적으로 Worker 주소는 `https://claude-task-viewer.<이름>.workers.dev` 가 됩니다.
+
+> 도메인 구입, DNS 설정, 터널 프로그램 설치는 **필요 없습니다.**
+
+### 4-2. 설치 스크립트로 배포 (추천)
 
 | OS | 실행 |
 |---|---|
-| **Windows** (WSL 사용자 포함, Windows에서 실행) | `server\scripts\install.bat` |
+| **Windows** (WSL 사용자 포함, Windows에서 실행) | 탐색기에서 `server\scripts\install.bat` 더블클릭, 또는 명령 프롬프트에서 실행 |
 | **Linux** | `./server/scripts/install.sh` |
 
-스크립트가 하는 일:
-1. Node.js 22+ 설치 (Windows: winget, Linux: NodeSource — sudo 필요)
-2. 서버 패키지 설치, 토큰 생성
-3. **브라우저가 열리면 Cloudflare에 로그인** → Worker 배포 (처음이면 workers.dev 이름을 정하라고 할 수 있습니다)
-4. PC 연결용 비밀값을 Worker에 등록하고, `server/.env`에 `CTV_WORKER_URL`과 `CTV_AGENT_SECRET` 저장
+진행 순서 (화면에 `== 1/3`, `== 2/3`, `== 3/3` 으로 표시됩니다):
+1. **Node.js 22+** 가 없으면 설치합니다 (Windows: winget, Linux: NodeSource — sudo 비밀번호를 물어봅니다).
+2. 서버 패키지를 설치하고 **토큰**을 만들어 `server/.env`에 저장합니다.
+3. **Cloudflare 배포** — Cloudflare 공식 배포 도구 [wrangler](https://developers.cloudflare.com/workers/wrangler/)를 `npx`로 실행합니다(별도 설치 없음).
+   1. 브라우저가 열리고 Cloudflare 로그인 화면이 나옵니다 → 로그인 → **Allow(허용)** 를 누릅니다. 터미널에 `Successfully logged in`이 뜹니다.
+   2. Worker와 Durable Object가 내 계정에 배포됩니다. (workers.dev 이름이 아직 없으면 여기서 물어봅니다 — 4-1의 2번 참고)
+   3. PC 연결용 비밀값(`AGENT_SECRET`)을 Worker에 등록합니다.
+   4. `server/.env`에 `CTV_WORKER_URL`, `CTV_AGENT_SECRET`가 저장됩니다.
 
-마지막에 `Relay URL: https://claude-task-viewer.….workers.dev`가 출력됩니다. 이 주소를 4-4에서 씁니다.
-
-### 4-3. Worker만 다시 배포하기
-코드를 업데이트했거나 처음 배포가 실패했을 때:
-```bash
-cd server && npm run deploy        # = node worker/deploy.mjs (다시 실행해도 안전)
+마지막에 이렇게 출력되면 성공입니다:
 ```
-- 서버를 켜면 터미널에 `cloud relay connected: https://…workers.dev`가 나오면 정상입니다.
-- 확인: 브라우저로 Worker 주소를 열면 `Claude Task Viewer relay is running.`이 보입니다.
-- Worker를 지우려면 Cloudflare 대시보드 → Workers & Pages → `claude-task-viewer` → 삭제.
+Relay URL: https://claude-task-viewer.<이름>.workers.dev
+Put it in ClaudeTaskViewer/.env:  CTV_RELAY_ORIGINS=https://claude-task-viewer.<이름>.workers.dev
+```
+이 주소를 4-4에서 씁니다.
+
+**배포 확인**
+- 브라우저로 Relay URL을 열면 `Claude Task Viewer relay is running.` 이 보입니다.
+- Cloudflare 대시보드 **Workers & Pages** 목록에 `claude-task-viewer` 가 생깁니다.
+- PC에서 서버를 켜면(`start`) 터미널/로그에 `cloud relay connected: https://…workers.dev` 가 나옵니다.
+
+### 4-3. 직접 배포하기 (스크립트 없이 / 다시 배포)
+
+코드를 업데이트했거나 4-2의 3단계만 다시 하고 싶을 때:
+```bash
+cd server
+npm run deploy                # = node worker/deploy.mjs, 다시 실행해도 안전 (비밀값 유지)
+```
+
+wrangler 명령을 직접 쓰고 싶다면 (`server/worker` 폴더에서):
+```bash
+npx wrangler@4 login                          # 브라우저 로그인
+npx wrangler@4 deploy                         # Worker + Durable Object 배포, 주소 출력
+npx wrangler@4 secret put AGENT_SECRET        # 비밀값 입력 (긴 랜덤 문자열)
+```
+그다음 `server/.env`에 직접 적습니다:
+```ini
+CTV_WORKER_URL=https://claude-task-viewer.<이름>.workers.dev
+CTV_AGENT_SECRET=<위에서 입력한 비밀값>
+```
+
+**관리**
+- 사용량 보기: 대시보드 → Workers & Pages → `claude-task-viewer` → **Metrics**. 무료 한도는 하루 기준이며 매일 오전 9시(한국)에 초기화됩니다.
+- 로그 보기: `npx wrangler@4 tail` (`server/worker`에서) 또는 대시보드 **Logs**.
+- 삭제: 대시보드 → `claude-task-viewer` → **Settings → Delete**.
+- 다른 PC로 옮길 때: 새 PC에서 install을 다시 실행하면 같은 Worker를 업데이트하고 새 비밀값으로 바꿉니다(예전 PC는 연결이 끊깁니다).
+
+**자주 나는 문제**
+| 증상 | 해결 |
+|---|---|
+| `You need to register a workers.dev subdomain` | 4-1의 2번(대시보드에서 workers.dev 이름 정하기) 후 다시 실행 |
+| 브라우저가 안 열림 (WSL/원격) | 터미널에 나온 로그인 URL을 복사해 브라우저에 붙여넣기 |
+| `Durable Objects ... free plan` / migration 오류 | `server/worker/wrangler.toml`의 `new_sqlite_classes` 를 바꾸지 마세요 (무료 플랜은 SQLite 방식만 지원) |
+| 서버에 `cloud relay not set up` | `server/.env`에 `CTV_WORKER_URL`, `CTV_AGENT_SECRET`가 있는지 확인 → 없으면 `npm run deploy` |
 
 ### 4-4. 내 설정 적기 (`.env`)
 
