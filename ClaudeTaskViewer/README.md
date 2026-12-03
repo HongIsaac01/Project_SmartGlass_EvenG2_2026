@@ -578,35 +578,56 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 
 ## Claude 앱의 MCP(예: Fusion 360)를 Claude Code로 가져오기 (필수)
 
-Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하는 방법입니다. 가져온 뒤에는 Claude Code가 Fusion 360을 똑같이 제어하고, 작업 진행은 이 앱(안경·휴대폰)과 Claude 앱(Remote Control)에서 보입니다.
+Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하는 방법입니다. 가져온 뒤에는 Claude Code가 Fusion 360을 똑같이 제어하고, 진행 상황은 이 앱(안경·휴대폰)과 Claude 앱(Remote Control)에서 보입니다.
 
-**먼저 확인하세요: 내 MCP는 어떤 방식인가요?**
+> `claude mcp add-from-claude-desktop`은 **macOS와 WSL에서만** 됩니다. Windows에서는 "Unsupported platform"이 나옵니다. 아래 방법으로 직접 추가하세요.
 
-- Claude 앱 → 설정 → **개발자(Developer)** → **Edit Config**에 항목이 있다 → **방법 A** (설정 파일 방식)
-- Claude 앱 → 설정 → **커넥터(Connectors)**에 주소로 추가했다 → **방법 B** (원격 방식)
+**먼저 확인하세요: 내 MCP는 어떤 방식인가요?** (Claude 앱 → 설정)
 
-설정 파일 위치: Windows `%APPDATA%\Claude\claude_desktop_config.json` · macOS `~/Library/Application Support/Claude/claude_desktop_config.json`
+| 설정 화면에서 보이는 곳 | 방식 |
+|---|---|
+| **확장 프로그램(Extensions)**에 "Autodesk Fusion — 컴퓨터에 설치됨" | **방법 A** (확장 프로그램) |
+| **개발자(Developer) → Edit Config**에 항목이 있음 | **방법 B** (설정 파일) |
+| **커넥터(Connectors)**에 주소로 추가함 | **방법 C** (원격 주소) |
 
-### 방법 A: 설정 파일 방식
+### 방법 A: 확장 프로그램 (Windows 최신 Claude 앱)
 
-1. 터미널에서 아래를 실행하세요.
+1. 탐색기 주소창에 아래를 붙여넣고 Enter를 누르세요.
    ```
-   claude mcp add-from-claude-desktop --scope user
+   %APPDATA%\Claude\Claude Extensions
    ```
-2. 목록에서 Fusion MCP를 고르고 Enter를 누르세요.
-3. 이 명령이 안 되면(Windows 등) 직접 추가하세요.
-   1. `claude_desktop_config.json`을 메모장으로 여세요.
-   2. `mcpServers` 아래 Fusion 항목의 `command`와 `args`를 확인하세요. 예:
-      ```json
-      "fusion": { "command": "python", "args": ["C:/tools/fusion-mcp/server.py"] }
-      ```
-   3. 같은 값으로 추가하세요.
-      ```
-      claude mcp add fusion --scope user -- python C:/tools/fusion-mcp/server.py
-      ```
-   - `env` 항목이 있으면 `-e 이름=값`을 이름 앞에 붙이세요. 예: `claude mcp add fusion --scope user -e KEY=값 -- python ...`
+2. Fusion 관련 폴더를 여세요. 그 안의 **`manifest.json`**을 메모장으로 여세요.
+3. `"mcp_config"` 부분을 찾으세요. 예:
+   ```json
+   "mcp_config": {
+     "command": "node",
+     "args": ["${__dirname}/server/index.js"],
+     "env": { "FUSION_PORT": "${user_config.port}" }
+   }
+   ```
+4. 탐색기 주소창의 **폴더 경로를 복사**하세요. (`${__dirname}` 대신 넣을 값)
+5. cmd에서 실행하세요. `command`, `args`를 그대로 옮기고 `${__dirname}`만 4번 경로로 바꾸세요.
+   ```
+   claude mcp add fusion --scope user -- node "C:\Users\<이름>\AppData\Roaming\Claude\Claude Extensions\<폴더>\server\index.js"
+   ```
+   - `env`가 있으면 `--scope user` 뒤에 `-e 이름=값`을 붙이세요. `${user_config.…}` 값은 Claude 앱의 확장 설정 화면에 보이는 값을 넣으세요.
+   - `"command"`가 `"python"`이면 `node` 대신 `python`을 쓰세요.
 
-### 방법 B: 원격(주소) 방식
+### 방법 B: 설정 파일
+
+1. 탐색기 주소창에 `%APPDATA%\Claude`를 붙여넣고, `claude_desktop_config.json`을 메모장으로 여세요.
+2. `mcpServers` 아래 Fusion 항목의 `command`, `args`를 확인하세요. 예:
+   ```json
+   "fusion": { "command": "python", "args": ["C:/tools/fusion-mcp/server.py"] }
+   ```
+3. 같은 값으로 추가하세요.
+   ```
+   claude mcp add fusion --scope user -- python C:/tools/fusion-mcp/server.py
+   ```
+   - `env`가 있으면 `-e 이름=값`을 붙이세요.
+   - macOS / WSL은 `claude mcp add-from-claude-desktop --scope user`로 한 번에 가져올 수 있습니다.
+
+### 방법 C: 원격 주소
 
 1. 커넥터에 넣었던 주소를 복사하세요.
 2. 실행하세요.
@@ -617,13 +638,13 @@ Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하�
 
 ### 확인
 
-1. Fusion 360을 켜고 MCP 애드인을 실행하세요. (Utilities → Scripts and Add-Ins)
+1. Fusion 360을 켜세요. (애드인이 필요한 MCP면 Utilities → Scripts and Add-Ins에서 실행)
 2. Claude Code에서 `/mcp`를 입력하세요. fusion이 **connected**면 끝입니다.
 3. "Fusion에서 50mm 정육면체 만들어줘"처럼 시켜 보세요.
 
-- `--scope user`: 모든 폴더에서 쓸 수 있게 등록합니다. 빼면 지금 폴더에서만 쓰입니다.
+- `--scope user`: 모든 폴더에서 쓸 수 있게 등록합니다. (`user` 정확히. 오타면 "Invalid scope")
+- Claude 앱이 확장 프로그램을 업데이트하면 폴더 경로가 바뀔 수 있습니다. 연결이 끊기면 `claude mcp remove fusion` 후 다시 추가하세요.
 - WSL의 Claude Code에서는 Windows의 Fusion에 연결되지 않을 수 있습니다. Windows에서 Claude Code를 실행하세요.
-- 제거: `claude mcp remove fusion`
 - 공식 안내: [Claude Code MCP](https://code.claude.com/docs/en/mcp)
 
 ## 할 수 없는 것 (플랫폼 제약)
