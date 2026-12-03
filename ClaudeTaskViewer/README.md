@@ -57,7 +57,7 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 `npm run ...` 같은 명령어는 터미널에 붙여넣고 Enter를 누르세요.
 
 - **Windows**: 폴더를 열고 탐색기 주소창에 `cmd`를 입력한 뒤 Enter를 누르세요.
-  - PowerShell에서 `npm` 실행 시 "스크립트를 실행할 수 없으므로 npm.ps1 파일을 로드할 수 없습니다"가 나오면 → 아래 한 줄을 PowerShell에 한 번 실행하세요. 또는 `cmd`를 쓰세요.
+  - `install.bat`이 PowerShell에서 `npm`이 실행되도록 자동 설정합니다. 그래도 "npm.ps1 파일을 로드할 수 없습니다"가 나오면 아래 한 줄을 PowerShell에 실행하세요. 또는 `cmd`를 쓰세요.
     ```
     Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
     ```

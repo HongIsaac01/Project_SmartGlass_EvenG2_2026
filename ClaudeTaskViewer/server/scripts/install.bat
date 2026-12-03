@@ -20,6 +20,9 @@ call :refresh_path
 :node_ok
 node -v || (echo Node.js not found after install. Open a new terminal and re-run. & goto fail)
 
+rem PowerShell blocks npm.ps1 by default ("cannot be loaded"); allow local scripts for this user only.
+powershell -NoProfile -Command "if ((Get-ExecutionPolicy) -in 'Restricted','AllSigned','Undefined') { Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force; 'ok: PowerShell can run npm (CurrentUser RemoteSigned)' }" 2>nul
+
 echo == 2/3 server packages + tokens
 call npm install --omit=dev --no-audit --no-fund || goto fail
 node relay\token.mjs
