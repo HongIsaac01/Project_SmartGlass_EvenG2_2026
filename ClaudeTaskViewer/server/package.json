@@ -1,0 +1,18 @@
+{
+  "name": "claude-task-viewer-server",
+  "private": true,
+  "version": "0.1.0",
+  "description": "PC side of Claude Task Viewer: relay, Claude Code hook, tunnel, optional local Whisper.",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "relay": "node relay/server.mjs",
+    "token": "node relay/token.mjs",
+    "token:rotate": "node relay/token.mjs --rotate",
+    "qr": "node relay/qr.mjs",
+    "test": "node --test relay/summarize.test.mjs"
+  },
+  "dependencies": {
+    "qrcode-terminal": "^0.12.0"
+  }
+}

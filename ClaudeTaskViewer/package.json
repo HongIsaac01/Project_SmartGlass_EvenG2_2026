@@ -1,0 +1,32 @@
+{
+  "name": "claudetaskviewer",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "relay": "npm --prefix server run relay",
+    "test": "npm --prefix server test",
+    "token": "npm --prefix server run token",
+    "token:rotate": "npm --prefix server run token:rotate",
+    "qr": "npm --prefix server run qr",
+    "postinstall": "npm --prefix server install --omit=dev --no-audit --no-fund",
+    "release:server": "node server/release.mjs",
+    "manifest": "node tools/manifest.mjs",
+    "pack": "node tools/manifest.mjs && npm run build && evenhub pack app.local.json dist -o claude-task-viewer.ehpk",
+    "beta": "node tools/beta.mjs"
+  },
+  "devDependencies": {
+    "@vitejs/devtools": "^0.8.3",
+    "@vitejs/devtools-rolldown": "^0.8.3",
+    "@vitejs/devtools-vite": "^0.8.3",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  },
+  "dependencies": {
+    "@evenrealities/even_hub_sdk": "^0.0.16",
+    "jsqr": "^1.4.0"
+  }
+}

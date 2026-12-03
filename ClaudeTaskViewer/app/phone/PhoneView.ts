@@ -1,0 +1,166 @@
+import './style.css'
+import type { ConnState, Status } from '../core/session'
+import type { PhoneState, PhoneViewModel } from './PhoneViewModel'
+
+const STATUS: Record<Status, [string, string]> = {
+  idle: ['대기', 'grey'],
+  working: ['작업 중', 'blue'],
+  waiting: ['확인 필요', 'orange'],
+  done: ['완료', 'green'],
+  ended: ['종료', 'grey'],
+}
+const CONN: Record<ConnState, [string, string]> = {
+  off: ['연결 안 됨', 'grey'],
+  connecting: ['연결 중', 'blue'],
+  connected: ['연결됨', 'green'],
+  reconnecting: ['다시 연결 중', 'orange'],
+}
+
+// Hook payloads (prompts, commands) are untrusted text: always escape before innerHTML.
+const esc = (s: string) => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
+const badge = ([label, tone]: [string, string]) => `<span class="badge badge-${tone}">${esc(label)}</span>`
+
+const approvalCards = (list: PhoneState['approvals']) => list.map(a => `
+  <section class="card approval">
+    <p class="approval-title">${badge(['허용 요청', 'orange'])} <strong>${esc(a.tool)}</strong></p>
+    <p class="approval-body">${esc(a.summary)}</p>
+    <div class="btn-pair">
+      <button class="btn-weak-grey" data-deny="${esc(a.id)}">거부</button>
+      <button class="btn-primary" data-allow="${esc(a.id)}">허용</button>
+    </div>
+  </section>`).join('')
+
+const helpSheet = (st: PhoneState) => !st.help ? '' : `
+  <div class="sheet-dim" data-help-close></div>
+  <section class="sheet help" role="dialog" aria-label="사용 설명서">
+    <h2 class="t3">사용 설명서</h2>
+
+    <h3 class="t6 strong">👀 보기</h3>
+    <p>PC에서 Claude Code가 하는 일을 휴대폰과 안경에서 실시간으로 볼 수 있어요. PC에서 서버를 켜고 화면의 QR을 <b>QR로 연결</b>로 찍으면 끝이에요.</p>
+
+    <h3 class="t6 strong">✍️ 이어서 지시하기 <span class="muted">(선택)</span></h3>
+    <p>세션을 열고 아래 입력칸에 할 일을 적어 보내면, PC의 Claude가 그 대화를 이어서 작업해요.</p>
+    <p class="muted">처음엔 꺼져 있어요. 쓰려면 PC의 <code>server/.env</code>에 <code>CTV_REMOTE_CONTROL=1</code>을 넣고 서버를 다시 켠 뒤, 새 QR로 한 번 더 연결해주세요. 끄려면 그 줄을 지우고 서버를 다시 켜면 돼요.</p>
+
+    <h3 class="t6 strong">✅ 허용할지 물어볼 때</h3>
+    <p>Claude가 파일을 읽고 고치는 건 바로 진행돼요. 명령 실행처럼 조심해야 하는 일은 먼저 물어봐요.</p>
+    <ul class="steps">
+      <li>안경: <b>한 번 탭 = 허용</b>, <b>두 번 탭 = 거부</b></li>
+      <li>휴대폰: 카드의 <b>허용</b> / <b>거부</b> 버튼</li>
+    </ul>
+    <p class="muted">4분 안에 답하지 않거나 연결이 끊기면, 안전하게 자동으로 거부돼요.</p>
+
+    <h3 class="t6 strong">🎙 음성으로 입력 <span class="muted">(선택)</span></h3>
+    <p>휴대폰에 말하면 글자로 바꿔 입력칸에 넣어줘요. 음성은 내 PC에서만 처리돼요.</p>
+    <p class="muted">PC에 음성 인식을 한 번 추가 설치해야 해요. 첫 화면의 <b>음성 입력</b> 스위치로 언제든 켜고 끌 수 있어요.</p>
+
+    <h3 class="t6 strong">🔒 안전하게 쓰려면</h3>
+    <ul class="steps">
+      <li>QR 화면은 다른 사람에게 보여주지 마세요. 연결 비밀번호가 들어 있어요.</li>
+      <li>잃어버렸다면 PC에서 <code>npm run token:rotate</code>로 바꾸고 다시 연결하세요.</li>
+    </ul>
+
+    <button class="btn-primary" data-help-close>닫기</button>
+  </section>`
+
+const sttGuide = (st: PhoneState) => !st.sttGuide ? '' : `
+  <div class="sheet-dim" data-guide-close></div>
+  <section class="sheet" role="dialog" aria-label="음성 인식 설정 안내">
+    <h2 class="t4">PC에 음성 인식 모델을 먼저 설치해주세요</h2>
+    <p class="body">음성 인식은 내 PC에서 Whisper large-v3-turbo 모델로 처리해요. 기본 설치에는 들어 있지 않아서 한 번 추가 설치가 필요해요.</p>
+    <ol class="steps">
+      <li>PC에서 <code>server/whisper/setup.sh</code> (Linux) 또는 <code>server\whisper\setup.bat</code> (Windows) 실행</li>
+      <li>모델 다운로드(약 1.6GB)가 끝나면 서버를 다시 시작</li>
+      <li>이 화면에서 다시 음성 입력을 켜기</li>
+    </ol>
+    <p class="muted small">NVIDIA GPU가 있으면 GPU로, 없으면 CPU로 돌아요. 원격 제어(CTV_REMOTE_CONTROL=1)도 켜져 있어야 해요.</p>
+    <button class="btn-primary" data-guide-close>확인</button>
+  </section>`
+
+function ago(ts: number) {
+  const m = Math.floor((Date.now() - ts) / 60000)
+  return m < 1 ? '방금' : m < 60 ? `${m}분 전` : `${Math.floor(m / 60)}시간 전`
+}
+
+// View: renders PhoneState as HTML and forwards user actions to the ViewModel.
+export function bindPhoneView(root: HTMLElement, vm: PhoneViewModel) {
+  vm.subscribe(st => render(root, st, vm))
+}
+
+function render(root: HTMLElement, st: PhoneState, vm: PhoneViewModel) {
+  const { selected } = st
+
+  root.innerHTML = selected ? `
+    <header class="top">
+      <button class="text-btn" data-back>‹ 세션 목록</button>
+    </header>
+    <main>
+      <h1 class="t2">${esc(selected.name)}</h1>
+      <p class="sub">${badge(STATUS[selected.status])} <span class="muted">${ago(selected.updatedAt)}</span></p>
+      ${approvalCards(st.pendingForSelected)}
+      ${st.canControl ? `
+      <section class="card composer">
+        <label class="field"><span>Claude에게 이어서 지시하기</span>
+          <textarea data-draft rows="3" placeholder="예: 테스트 돌리고 실패하면 고쳐줘" ${selected.running || st.sending ? 'disabled' : ''}>${esc(st.draft)}</textarea></label>
+        ${st.notice ? `<p class="notice">${esc(st.notice)}</p>` : ''}
+        <div class="btn-pair">
+          ${st.sttEnabled ? `<button class="${st.recording ? 'btn-danger' : 'btn-weak'}" data-mic>${st.recording ? '■ 듣는 중… 눌러서 끝내기' : '🎙 음성으로 입력'}</button>` : ''}
+          <button class="btn-primary" data-send ${selected.running || st.sending ? 'disabled' : ''}>${selected.running ? '실행 중…' : st.sending ? '보내는 중…' : '보내기'}</button>
+        </div>
+      </section>` : `<p class="muted small hint">이어서 지시하려면 PC에서 원격 제어를 켜고 QR로 다시 연결하세요.</p>`}
+      <ol class="log">${selected.lines.slice().reverse().map(l => `<li>${esc(l)}</li>`).join('')}</ol>
+    </main>${sttGuide(st)}${helpSheet(st)}` : `
+    <header class="top">
+      <h1 class="t2">Claude 작업 뷰어</h1>
+      <span class="top-side">${badge(CONN[st.conn])}<button class="text-btn" data-help aria-label="사용 설명서">설명서</button></span>
+    </header>
+    <main>
+      <section class="card">
+        <h2 class="t5">중계 서버</h2>
+        <p class="muted small server-url">${st.url ? esc(st.url) : '주소 없음 (.env 설정 후 다시 빌드)'}</p>
+        <button class="btn-weak" type="button" data-scan>QR로 연결</button>
+        ${st.notice ? `<p class="notice">${esc(st.notice)}</p>` : ''}
+        <p class="divider">또는 직접 입력</p>
+        <form data-form>
+          <label class="field"><span>보기 토큰</span>
+            <input name="token" type="password" required autocomplete="off" value="${esc(st.token)}" /></label>
+          <label class="field"><span>제어 토큰 (선택)</span>
+            <input name="control" type="password" autocomplete="off" placeholder="지시·허용·음성 입력에 필요" value="${esc(st.control)}" /></label>
+          <button class="btn-primary" type="submit">${st.conn === 'off' ? '연결하기' : '다시 연결하기'}</button>
+        </form>
+      </section>
+      ${approvalCards(st.approvals)}
+      ${st.canControl ? `
+      <section class="card switch-row">
+        <span><span class="t6 strong">음성 입력</span><br /><span class="muted small">휴대폰 마이크 → 내 PC의 Whisper</span></span>
+        <button class="switch ${st.sttEnabled ? 'on' : ''}" role="switch" aria-checked="${st.sttEnabled}" aria-label="음성 입력" data-stt></button>
+      </section>` : ''}
+      <h2 class="t5 section-title">세션 ${st.sessions.length}개</h2>
+      ${st.sessions.length ? `<ul class="rows">${st.sessions.map(s => `
+        <li><button class="row" data-id="${esc(s.id)}">
+          <span class="row-main"><span class="row-title">${esc(s.name)}</span>
+          <span class="row-sub">${esc(s.lines.at(-1) ?? '')}</span></span>
+          <span class="row-side">${badge(STATUS[s.status])}<span class="muted">${ago(s.updatedAt)}</span></span>
+        </button></li>`).join('')}</ul>`
+      : `<p class="empty">아직 받은 작업이 없어요.<br />PC의 Claude Code에 hooks를 설정하면 여기에 나타나요.</p>`}
+    </main>${sttGuide(st)}${helpSheet(st)}`
+
+  root.querySelector<HTMLFormElement>('[data-form]')?.addEventListener('submit', e => {
+    e.preventDefault()
+    const f = new FormData(e.currentTarget as HTMLFormElement)
+    vm.connect(String(f.get('token')).trim(), String(f.get('control') ?? '').trim())
+  })
+  const draft = root.querySelector<HTMLTextAreaElement>('[data-draft]')
+  draft?.addEventListener('input', () => vm.setDraft(draft.value))
+  root.querySelector('[data-send]')?.addEventListener('click', () => vm.send())
+  root.querySelector('[data-mic]')?.addEventListener('click', () => vm.toggleRecording())
+  root.querySelector('[data-help]')?.addEventListener('click', () => vm.showHelp(true))
+  root.querySelectorAll('[data-help-close]').forEach(el => el.addEventListener('click', () => vm.showHelp(false)))
+  root.querySelector('[data-stt]')?.addEventListener('click', () => vm.toggleStt())
+  root.querySelectorAll('[data-guide-close]').forEach(el => el.addEventListener('click', () => vm.closeGuide()))
+  root.querySelectorAll<HTMLElement>('[data-allow]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.allow!, true)))
+  root.querySelectorAll<HTMLElement>('[data-deny]').forEach(el => el.addEventListener('click', () => vm.decide(el.dataset.deny!, false)))
+  root.querySelector('[data-scan]')?.addEventListener('click', () => vm.scan())
+  root.querySelector('[data-back]')?.addEventListener('click', () => vm.select(null))
+  root.querySelectorAll<HTMLElement>('[data-id]').forEach(el => el.addEventListener('click', () => vm.select(el.dataset.id!)))
+}

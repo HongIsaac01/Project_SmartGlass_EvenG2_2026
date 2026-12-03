@@ -1,0 +1,7 @@
+.relay.pid
+.whisper.pid
+relay.log
+whisper.log
+.venv/
+__pycache__/
+node_modules/
