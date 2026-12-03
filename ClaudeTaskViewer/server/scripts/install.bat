@@ -12,19 +12,20 @@ where node >nul 2>nul && (
 )
 where winget >nul 2>nul || (
   echo winget not found. Install Node.js 22+ from https://nodejs.org/en/download and re-run.
-  popd & exit /b 1
+  goto fail
 )
-winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements || (popd & exit /b 1)
+winget install -e --id OpenJS.NodeJS.LTS --accept-source-agreements --accept-package-agreements
+rem winget can return non-zero even after a successful install; the node check below decides.
 call :refresh_path
 :node_ok
-node -v || (echo Node.js not found after install. Open a new terminal and re-run. & popd & exit /b 1)
+node -v || (echo Node.js not found after install. Open a new terminal and re-run. & goto fail)
 
 echo == 2/3 server packages + tokens
-call npm install --omit=dev --no-audit --no-fund || (popd & exit /b 1)
+call npm install --omit=dev --no-audit --no-fund || goto fail
 node relay\token.mjs
 
 echo == 3/3 cloud relay on your Cloudflare account (a browser window opens once to log in)
-node worker\deploy.mjs || (popd & exit /b 1)
+node worker\deploy.mjs || goto fail
 
 echo.
 echo Setup done. Next:
@@ -33,7 +34,15 @@ echo   2. Start at every login: scripts\autostart.bat install   (optional)
 echo   3. Voice input:          whisper\setup.bat          (optional)
 echo   4. Build the plugin: in ClaudeTaskViewer run  npm run setup  then  npm run beta  (README B).
 popd
+pause
 exit /b 0
+
+:fail
+echo.
+echo [X] Setup stopped. Read the message above, fix it, and run this file again.
+popd
+pause
+exit /b 1
 
 :refresh_path
 rem winget updates PATH in the registry only; reload it into this window.
