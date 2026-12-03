@@ -1,7 +1,7 @@
 {
   "name": "claude-task-viewer-server",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "PC side of Claude Task Viewer: relay, Claude Code hook, tunnel, optional local Whisper.",
   "type": "module",
   "engines": { "node": ">=22" },

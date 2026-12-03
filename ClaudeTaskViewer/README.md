@@ -80,7 +80,7 @@ npm run release:server          # → release/claude-task-viewer-server-<버전>
 - `.env`(토큰), 로그, `node_modules`, `.venv`는 들어가지 않습니다.
 - GitHub에 자동으로 올리려면 `server/package.json`의 `version`을 올리고 태그를 푸시합니다. GitHub Actions가 테스트 후 Release를 만들고 zip을 붙입니다.
   ```bash
-  git tag server-v0.1.0 && git push origin server-v0.1.0
+  git tag server-v0.2.0 && git push origin server-v0.1.0
   ```
 
 ## 준비물
