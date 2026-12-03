@@ -56,8 +56,12 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 
 `npm run ...` 같은 명령어는 터미널에 붙여넣고 Enter를 누르세요.
 
-- **Windows**: 폴더를 열고 탐색기 주소창에 `powershell`을 입력한 뒤 Enter를 누르세요.
-- **VS Code**: 파일 → 폴더 열기 → `ClaudeTaskViewer`를 선택하세요. 보기 → 터미널(``Ctrl + ` ``)을 여세요.
+- **Windows**: 폴더를 열고 탐색기 주소창에 `cmd`를 입력한 뒤 Enter를 누르세요.
+  - PowerShell에서 `npm` 실행 시 "스크립트를 실행할 수 없으므로 npm.ps1 파일을 로드할 수 없습니다"가 나오면 → 아래 한 줄을 PowerShell에 한 번 실행하세요. 또는 `cmd`를 쓰세요.
+    ```
+    Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+    ```
+- **VS Code**: 파일 → 폴더 열기 → `ClaudeTaskViewer`를 선택하세요. 보기 → 터미널(``Ctrl + ` ``)을 여세요. (VS Code 터미널도 기본이 PowerShell이라 위 오류가 나면 같은 방법으로 해결하세요)
 - **Linux**: `Ctrl + Alt + T`를 누르고 `cd 폴더경로`를 입력하세요.
 
 `.bat` / `.sh` 파일은 더블클릭해서 실행하세요.
@@ -594,6 +598,7 @@ Claude 데스크톱 앱에 연결해 둔 MCP를 Claude Code에서도 쓰게 하�
 
 | 증상 | 확인할 것 |
 |---|---|
+| PowerShell: `npm.ps1 파일을 로드할 수 없습니다` | `cmd`에서 실행하세요. 또는 PowerShell에서 `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`를 한 번 실행하세요. |
 | 휴대폰 배지가 계속 `다시 연결 중` | ① `.env`의 `CTV_RELAY_ORIGINS`가 Worker 주소인지(변경 후 다시 패키징했는지) ② 브라우저로 Worker 주소가 열리는지 ③ 토큰을 교체했다면 QR을 다시 찍었는지 |
 | `연결됨`인데 세션이 안 보임 | hook 미설정. settings.json 경로와 `hook.mjs` 절대 경로 확인. 3단계 확인 명령 실행 |
 | 토큰이 틀렸다고 나오거나 바로 끊김 | `.env`의 토큰과 휴대폰에 입력한 토큰이 같은지. 교체 후 서버를 재시작했는지 |
