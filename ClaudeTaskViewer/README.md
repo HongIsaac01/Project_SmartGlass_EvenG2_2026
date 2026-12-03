@@ -75,7 +75,7 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 | 서버 켜기 / 끄기 / 자동 실행 | `server/scripts/start` · `stop` · `autostart` |
 | 음성 입력 설치 (선택) | `server/whisper/setup.bat` · `setup.sh` |
 | 플러그인 설정 | `ClaudeTaskViewer` 폴더에서 `npm run setup` |
-| 플러그인 업로드 | `ClaudeTaskViewer` 폴더에서 `npm run beta` |
+| 플러그인 업로드 | `ClaudeTaskViewer` 폴더에서 `npm run beta` (새 zip 받은 뒤엔 `npm run beta -- --bump`) |
 
 ---
 
@@ -418,12 +418,18 @@ npx evenhub testers add <내 Even 이메일> --package-id <내 앱 ID>
 </details>
 
 **설치 / 업데이트 (매번)**
-```bash
-npm run beta -- "변경 내용"      # 설정 반영 → 빌드 → 패키징 → 업로드 → Beta 승격
-```
+| 언제 | 실행할 것 |
+|---|---|
+| 처음 (`register` 직후) | `npm run beta` |
+| **새 zip을 받았을 때** (앱 업데이트) | `npm run beta -- --bump` |
+| 같은 빌드를 다시 Beta로 올릴 때 | `npm run beta` |
+
+- `npm run beta`: 지금 버전을 Beta로 올립니다. Even에 이미 있는 버전이면 업로드는 건너뛰고 승격만 합니다.
+- `npm run beta -- --bump`: 버전을 하나 올려(0.1.0 → 0.1.1) 새로 업로드하고 Beta로 올립니다. 버전은 `.env`의 `CTV_APP_VERSION`에 저장됩니다.
+- 변경 메모를 남기려면 뒤에 붙이세요: `npm run beta -- --bump "음성 기능 추가"`
 휴대폰: Even 앱 → Me → **Beta tester** → Install. 이후 **안경 메뉴에서 바로 실행**되고 폰을 잠가도 유지됩니다.
 
-- 다음 업데이트 전에는 `app.json`의 `version`을 올리세요 (같은 버전은 다시 올릴 수 없습니다). 앱 하나당 Beta 자리는 하나라 새 버전이 기존 것을 대체합니다.
+- 앱 하나당 Beta 자리는 하나라 새 버전이 기존 것을 대체합니다.
 - "test version expired"가 뜨면 ① Beta로 승격됐는지(`npx evenhub ls <내 앱 ID>`의 CHANNEL이 beta) ② 테스터가 Active인지 둘 다 확인하세요.
 - `.env`의 앱 ID나 주소가 비어 있거나 템플릿 값 그대로면 `npm run beta`가 멈추고 알려줍니다.
 - 만든 `.ehpk`에는 **내 주소**가 들어 있으니 다른 사람에게 주지 마세요. 다른 사람은 이 저장소를 받아 자기 값으로 직접 만듭니다.
