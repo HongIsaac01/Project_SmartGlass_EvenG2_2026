@@ -4,7 +4,7 @@ import type { RelayViewModel } from '../app/core/RelayViewModel'
 import type { Recorder } from '../app/core/recorder'
 
 const ICON: Record<Status, string> = { idle: '○', working: '▶', waiting: '!', done: '■', ended: '·' }
-const SCREEN_CHARS = 450 // full-screen text container holds ~400-500 chars
+const DETAIL_CHARS = 950 // rebuildPageContainer text limit is 1,000
 const MAX_ITEMS = 20 // list container limit
 const ITEM_CHARS = 64
 
@@ -14,24 +14,24 @@ export type Gesture = 'tap' | 'double' | 'up' | 'down' | 'hold' | 'release'
 // items set = session list page (native list: firmware moves the highlight on swipe); text is then its header.
 export interface GlassesState { text: string; items?: string[]; tall?: boolean } // tall: big header (approval), short list
 
-// Approval inside a session: swipe picks Allow/Deny, right tap confirms.
+// Approval inside a session: swipe forward/back picks Allow/Deny, right tap confirms.
 export function approvalText(a: Approval, session: string | undefined, more: number): string {
   const body = a.summary.length > 200 ? a.summary.slice(0, 199) + '…' : a.summary
   return `! Allow ${a.tool}?${more ? `  (+${more})` : ''}  ${session ?? ''}\n━━━━━━━━━━━━━━━━\n${body}`
 }
 
-// Keeps the newest lines that fit one screen, so the latest action is visible without scrolling.
+// Newest line first, so the latest action is on top; swipe forward/back scrolls to older lines
+// (firmware scrolls overflowing text). Kept under the 1,000-char rebuild limit.
 export function detailText(s: Session, voice = ''): string {
-  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n━━━━━━━━━━━━━━━━\n`
-  const foot = `\n────────\n${voice || 'R hold: speak  ·  L double: list'}`
+  const head = `[ OPEN ] ${ICON[s.status]} ${s.name}\n${voice || 'L tap: list · R hold: speak · swipe: scroll'}\n━━━━━━━━━━━━━━━━\n`
   const out: string[] = []
-  let used = head.length + foot.length
+  let used = head.length
   for (let i = s.lines.length - 1; i >= 0; i--) {
     used += s.lines[i].length + 1
-    if (used > SCREEN_CHARS) break
-    out.unshift(s.lines[i])
+    if (used > DETAIL_CHARS) break
+    out.push(s.lines[i])
   }
-  return head + out.join('\n') + foot
+  return head + out.join('\n')
 }
 
 const NEW_ROW = '+ New session'
@@ -78,7 +78,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   private sync() {
     if (this.overlay) return this.set({ text: this.overlay })
     if (this.view === 'new') {
-      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nHold the RIGHT temple, say the task,\nthen release. Claude starts it in the\nPC work folder (CTV_WORK_DIR).\n\nL double: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
+      return this.set({ text: `+ NEW SESSION\n━━━━━━━━━━━━━━━━\nHold the RIGHT temple, say the task,\nthen release. Claude starts it in the\nPC work folder (CTV_WORK_DIR).\n\nL tap: back${this.voice ? `\n────────\n${this.voice}` : ''}` })
     }
     if (!this.sessions.length) {
       return this.set({ text: `Claude Task Viewer\n\nNo sessions yet. Start Claude Code on the PC,\nor right tap here for a new session.\n\nRight double-tap: exit${this.voice ? `\n\n${this.voice}` : ''}` })
@@ -102,7 +102,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
   input(g: Gesture, side: Side, index?: number) {
     if (g === 'hold') return void (side !== 'L' && this.holdStart())
     if (g === 'release') return void this.holdEnd()
-    if (this.view === 'new') return void (g === 'double' && this.openList())
+    if (this.view === 'new') return void ((g === 'double' || (g === 'tap' && side === 'L')) && this.openList())
     if (!this.sessions.length) return void (g === 'double' ? this.exitApp() : g === 'tap' && this.openNew())
     const detail = this.view === 'detail' && !!this.selected
 
@@ -117,9 +117,16 @@ export class GlassesViewModel extends Observable<GlassesState> {
       else return this.open(index !== undefined ? index - 1 : this.cursor)
       return this.sync()
     }
+    if (g === 'tap' && side === 'L') return this.openList() // left tap: back to the session list
     const a = this.pending
     if (!a) return
-    if (g === 'tap' && side !== 'L' && index !== undefined) this.relay.decide(a.id, index === 0)
+    // Any tap on the Allow/Deny list confirms the highlighted row (side reporting varies by firmware).
+    if (g === 'tap') void this.decide(a.id, (index ?? 0) === 0)
+  }
+
+  private async decide(id: string, allow: boolean) {
+    if (!this.relay.canControl) return this.status('Approve: remote control is off (see phone)', 4000)
+    this.status(await this.relay.decide(id, allow) ? (allow ? '✓ Allowed' : '✕ Denied') : 'Approve failed (see phone)', 3000)
   }
 
   openNew() { this.view = 'new'; this.sync() }
