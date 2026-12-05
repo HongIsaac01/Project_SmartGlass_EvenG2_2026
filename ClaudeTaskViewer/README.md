@@ -34,17 +34,11 @@ PC에서 돌아가는 **Claude Code의 작업 상황을 Even G2 안경과 휴대
 | # | 할 일 | 링크 |
 |---|---|---|
 | 1 | Claude Code를 설치하세요. | [설치 안내](https://docs.claude.com/en/docs/claude-code/setup) |
-| 2 | `claude-task-viewer-<버전>.zip`을 받아 압축을 푸세요. (PC 서버 + 플러그인 전체) | [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases) |
+| 2 | Even 개발자 계정에 로그인하세요. Even 앱 계정을 쓰세요. | [hub.evenrealities.com](https://hub.evenrealities.com/login) |
 | 3 | Cloudflare에 가입하고 **Hello World Worker를 하나 배포**하세요. → [4-1](#4-1-cloudflare-계정-준비-한-번-약-3분) | [가입](https://dash.cloudflare.com/sign-up) |
-| 4 | Even 개발자 계정에 로그인하세요. Even 앱 계정을 쓰세요. | [hub.evenrealities.com](https://hub.evenrealities.com/login) |
-| 5 | 휴대폰 Even 앱 → Hardware → **Enable Developer Mode**를 켜세요. | — |
+| 4 | `claude-task-viewer-<버전>.zip`을 받아 압축을 푸세요. (PC 서버 + 플러그인 전체) | [Releases](https://github.com/HongIsaac01/Project_SmartGlass_EvenG2_2026/releases) |
 
-**자동 설치** (직접 설치하지 않아도 됩니다)
-
-| 프로그램 | 설치 시점 | 직접 설치하려면 |
-|---|---|---|
-| Node.js | `install` 실행 시 | 22 이상을 설치하세요: [nodejs.org](https://nodejs.org/en/download) |
-| Python | `whisper/setup` 실행 시 | 3.9 이상을 설치하세요: [python.org](https://www.python.org/downloads/) |
+Node.js와 Python은 설치 스크립트가 자동으로 설치합니다. → [준비물(환경)](#준비물)
 
 **선택**
 
@@ -166,8 +160,14 @@ npm run release:server          # → release/claude-task-viewer-server-<버전>
 ## 준비물
 
 - **Cloudflare 계정** ([무료 가입](https://dash.cloudflare.com/sign-up)). 도메인은 필요 없습니다.
-- Node.js 22 이상 — **설치 스크립트가 자동으로 설치**합니다. 직접 받으려면: [Node.js](https://nodejs.org/en/download). Worker 배포 도구(wrangler)는 설치 없이 `npx`로 실행됩니다.
-- Windows에서 Claude Code hook을 쓰려면 Windows에도 Node가 있어야 합니다(설치 스크립트가 설치).
+- Worker 배포 도구(wrangler)는 설치 없이 `npx`로 실행됩니다.
+
+**자동 설치** (직접 설치하지 않아도 됩니다. 이미 최소 버전 이상이 있으면 다시 설치하지 않습니다)
+
+| 프로그램 | 최소 버전 | 설치 시점 | 직접 설치하려면 |
+|---|---|---|---|
+| Node.js | 22 | `install` 실행 시 | 22 이상 아무 버전: [nodejs.org](https://nodejs.org/en/download) |
+| Python | 3.9 | `whisper/setup` 실행 시 (음성 입력) | 3.9 이상 아무 버전: [python.org](https://www.python.org/downloads/) |
 - Even 앱이 설치된 휴대폰, Even G2 안경 (개발 중에는 `evenhub-simulator`로 대체 가능)
 
 ```bash
@@ -391,7 +391,7 @@ evenhub qr --url "http://<PC의 IP>:5173"     # 나온 QR을 Even 앱으로 스�
 
 **처음 한 번**
 
-1. [hub.evenrealities.com](https://hub.evenrealities.com/login)에서 Even 앱 계정으로 로그인하세요. 휴대폰 Even 앱 → Hardware → **Enable Developer Mode**를 켜세요.
+1. [hub.evenrealities.com](https://hub.evenrealities.com/login)에서 Even 앱 계정으로 로그인하세요.
 2. `ClaudeTaskViewer` 폴더에서 터미널을 열고 실행하세요.
    ```
    npx evenhub login
