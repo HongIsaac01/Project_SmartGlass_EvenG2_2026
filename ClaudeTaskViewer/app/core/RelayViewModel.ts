@@ -80,7 +80,16 @@ export class RelayViewModel extends Observable<RelayState> {
   }
 
   // New Claude session in the PC work folder (CTV_WORK_DIR).
-  newSession(text: string): Promise<boolean> { return this.call('/new', { text }) }
+  // Resolves to the new session id (null on failure).
+  async newSession(text: string): Promise<string | null> {
+    try {
+      if (!this.conn) throw new Error('서버에 연결되지 않았어요')
+      return (await this.conn.call('/new', { text }))?.id ?? null
+    } catch (e) {
+      this.notify(`요청 실패: ${(e as Error).message}`)
+      return null
+    }
+  }
 
   // Open this session in a terminal window on the PC (shows up in claude.ai/code with Remote Control).
   openOnPc(sessionId: string): Promise<boolean> { return this.call('/open', { sessionId }) }

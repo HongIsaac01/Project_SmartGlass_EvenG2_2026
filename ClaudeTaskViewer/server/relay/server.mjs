@@ -188,6 +188,7 @@ function newSession(text = '') {
   const s = { id, name: `${basename(WORK_DIR) || 'session'} ${id.slice(0, 4)}`, status: 'idle', updatedAt: Date.now(), lines: [], cwd: WORK_DIR }
   sessions.set(id, s)
   openWindow(s, text)
+  return id
 }
 
 function waitForApproval(req, info) {
@@ -269,8 +270,7 @@ http.createServer(async (req, res) => {
       const text = str(b.text, MAX_PROMPT).trim()
       if (!text) return send(res, 400, { error: 'empty prompt' })
       if (!VIA_WSL && !existsSync(WORK_DIR)) return send(res, 409, { error: `work folder not found: ${WORK_DIR} (set CTV_WORK_DIR in server/.env)` })
-      newSession(text)
-      return send(res, 202, { ok: true })
+      return send(res, 202, { ok: true, id: newSession(text) })
     }
 
     if (route === 'POST /open') { // open a past session in a PC terminal window (no instruction)
@@ -289,7 +289,9 @@ http.createServer(async (req, res) => {
       if (!s || !/^[\w-]{8,64}$/.test(s.id)) return send(res, 404, { error: 'unknown session' })
       if (!text) return send(res, 400, { error: 'empty prompt' })
       if (!s.cwd || (!VIA_WSL && !existsSync(s.cwd))) return send(res, 409, { error: 'session folder not found on this PC' })
-      if (s.status === 'working' || s.status === 'waiting') return send(res, 409, { error: 'Claude is still working on this session' })
+      // Busy only while Claude works or a permission prompt is open in the PC window.
+      if (s.status === 'working') return send(res, 409, { error: 'Claude is still working on this session' })
+      if (s.status === 'waiting') return send(res, 409, { error: 'Claude is asking for permission in the PC window: answer it there first' })
       closeWindow(s) // our idle window: continue in a fresh one with the instruction
       openWindow(s, text)
       return send(res, 202, { ok: true })

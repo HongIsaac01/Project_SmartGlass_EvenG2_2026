@@ -20,7 +20,8 @@ export function summarize(p) {
       const d = toolDetail(p.tool_input)
       return { status: 'working', line: d ? `* ${p.tool_name}: ${d}` : `* ${p.tool_name}` }
     }
-    case 'Notification': return { status: 'waiting', line: `! ${clip(p.message)}` }
+    // Only a permission prompt needs the user; "waiting for your input" just means Claude is idle.
+    case 'Notification': return { status: /permission|approv/i.test(p.message ?? '') ? 'waiting' : 'idle', line: `! ${clip(p.message)}` }
     case 'Stop': return { status: 'done', line: p.last_assistant_message ? `◀ ${clip(p.last_assistant_message, 240)}` : 'Done' }
     case 'SessionEnd': return { status: 'ended', line: 'Session ended' }
     default: return { status: null, line: clip(p.hook_event_name ?? 'event') }

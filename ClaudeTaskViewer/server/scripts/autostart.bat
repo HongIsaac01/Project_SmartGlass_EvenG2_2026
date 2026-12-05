@@ -1,14 +1,29 @@
 @echo off
-rem Run start.bat automatically at every Windows login (Task Scheduler). Also for WSL users.
+rem Run start.bat automatically at every Windows login (Startup folder). Also for WSL users.
 rem Usage: scripts\autostart.bat [install|uninstall]
 setlocal
-set TASK=ClaudeTaskViewer
+set "LINK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\ClaudeTaskViewer.cmd"
+rem Older versions used a scheduled task; remove it so only one autostart exists.
+schtasks /delete /tn ClaudeTaskViewer /f >nul 2>nul
 if /I "%~1"=="uninstall" (
-  schtasks /delete /tn %TASK% /f && echo Autostart removed.
+  del "%LINK%" 2>nul
+  echo Autostart removed.
   pause
   exit /b
 )
-schtasks /create /tn %TASK% /sc onlogon /rl limited /f /tr "cmd /c \"\"%~dp0start.bat\" --no-qr\"" || (echo [X] Could not register autostart. Read the message above. & pause & exit /b 1)
+if /I "%~1"=="--refresh" (call :write & exit /b)
+call :write || (echo [X] Could not write "%LINK%". & pause & exit /b 1)
 echo Autostart installed: relay starts at every login.
+echo   %LINK%
 echo Remove with: scripts\autostart.bat uninstall
 call "%~dp0start.bat"
+exit /b
+
+:write
+rem Points at THIS folder. start.bat rewrites it, so moving to a new version folder keeps it current.
+(
+  echo @echo off
+  echo rem Claude Task Viewer autostart. Remove: scripts\autostart.bat uninstall
+  echo start "CTV start" /min cmd /c ""%~dp0start.bat" --no-qr"
+) > "%LINK%"
+exit /b

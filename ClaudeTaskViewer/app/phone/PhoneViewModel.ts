@@ -74,7 +74,7 @@ export class PhoneViewModel extends Observable<PhoneState> {
     if (!text || this.local.sending) return
     this.sync({ sending: true })
     // No session open: start a new one in the PC work folder.
-    const ok = this.selectedId ? await this.relay.sendPrompt(this.selectedId, text) : await this.relay.newSession(text)
+    const ok = this.selectedId ? await this.relay.sendPrompt(this.selectedId, text) : !!await this.relay.newSession(text)
     this.sync({ sending: false, draft: ok ? '' : this.local.draft })
   }
 

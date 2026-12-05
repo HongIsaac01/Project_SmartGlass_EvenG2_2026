@@ -83,7 +83,8 @@ export function bindGlassesView(bridge: EvenAppBridge, vm: GlassesViewModel) {
     // Diagnostic: which event and temple the glasses actually reported (shown on the session page).
     const raw = e.listEvent ? 'list' : e.textEvent ? 'text' : sys ? 'sys' : ''
     if (raw) vm.setDebug(`${raw} t${(sys ?? e.listEvent ?? e.textEvent)?.eventType ?? 0} s${sys?.eventSource ?? '-'}`)
-    const sg = sys?.eventType !== undefined ? GESTURE[sys.eventType] : undefined
+    // CLICK (0) can arrive as undefined, also on sysEvent: a sysEvent with a temple but no type is a tap.
+    const sg = sys ? GESTURE[sys.eventType ?? (sys.eventSource ? OsEventTypeList.CLICK_EVENT : -1)] : undefined
     if (sg === 'hold' || sg === 'release') return vm.input(sg, sideOf(sys!.eventSource)) // never duplicated, no delay
     const ev = e.listEvent ?? e.textEvent
     const g = sg ?? (ev ? GESTURE[ev.eventType ?? OsEventTypeList.CLICK_EVENT] : undefined) // CLICK (0) may arrive as undefined

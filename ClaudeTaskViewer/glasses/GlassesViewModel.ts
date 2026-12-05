@@ -27,10 +27,21 @@ export function tail(lines: string[], room: number): string[] {
   let used = 0
   for (let i = lines.length - 1; i >= 0; i--) {
     used += linesOf(lines[i])
-    if (used > room) break
+    if (used > room) {
+      // Always show the newest line, cut to what fits (a long Claude reply would otherwise blank the screen).
+      if (!out.length) out.push(fit(lines[i], room * LINE_WIDTH))
+      break
+    }
     out.unshift(lines[i])
   }
   return out
+}
+
+function fit(t: string, max: number): string {
+  let w = 0, i = 0
+  const cs = [...t]
+  for (; i < cs.length && w + (cs[i].charCodeAt(0) > 0x2e7f ? 2 : 1) <= max - 1; i++) w += cs[i].charCodeAt(0) > 0x2e7f ? 2 : 1
+  return i < cs.length ? cs.slice(0, i).join('') + '…' : t
 }
 
 export function approvalScreen(a: Approval, session: string | undefined, more: number): GlassesState {
@@ -84,7 +95,8 @@ export class GlassesViewModel extends Observable<GlassesState> {
     })
   }
 
-  setDebug(_: string) {} // diagnostic hook kept for the view; not shown
+  private debug = '' // last raw input (event / temple), shown small on the session page to diagnose hardware
+  setDebug(d: string) { this.debug = d }
 
   private get selected() { return this.sessions.find(s => s.id === this.selectedId) }
   private get pending() { return this.approvals.find(a => a.sessionId === this.selectedId) ?? this.approvals[0] }
@@ -100,7 +112,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
       const a = this.pending
       if (a) return this.set(approvalScreen(a, this.sessions.find(x => x.id === a.sessionId)?.name, this.approvals.length - 1))
       this.back = Math.min(this.back, Math.max(0, s.lines.length - 1))
-      return this.set(detailScreen(s, note, this.back))
+      return this.set(detailScreen(s, [note, this.debug && `[${this.debug}]`].filter(Boolean).join(' '), this.back))
     }
     // The open session can be briefly missing from an update (e.g. a reconnect snapshot while the PC swaps its
     // window): stay on it instead of dropping to the list.
@@ -133,7 +145,7 @@ export class GlassesViewModel extends Observable<GlassesState> {
     // so cancel gets its own gesture). Swipes move the list in firmware.
     if (g === 'hold') return void (side !== 'L' && this.view === 'detail' && this.selected && !this.holding && this.cancelTask())
     if (g === 'up' || g === 'down') { // log scroll on an open session (lists move in firmware elsewhere)
-      if (this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 2 : -2)); this.sync() }
+      if (side !== 'L' && this.view === 'detail' && this.selected && !this.holding && !this.pending) { this.back = Math.max(0, this.back + (g === 'up' ? 1 : -1)); this.sync() }
       return
     }
     if (g === 'release') return
@@ -217,8 +229,9 @@ export class GlassesViewModel extends Observable<GlassesState> {
     const text = await this.relay.transcribe(pcm)
     if (!text) return this.status(text === '' ? 'Voice: no speech heard' : 'Voice: transcription failed', 4000)
     this.status('… Sending')
-    const sent = sessionId ? await this.relay.sendPrompt(sessionId, text) : await this.relay.newSession(text)
-    if (sent && !sessionId) this.view = 'list' // the new session shows up in the list
+    const newId = sessionId ? null : await this.relay.newSession(text)
+    const sent = sessionId ? await this.relay.sendPrompt(sessionId, text) : !!newId
+    if (newId) { this.selectedId = newId; this.back = 0; this.view = 'detail' } // stay with the new session
     this.status(sent ? `▶ Sent: ${text.length > 60 ? text.slice(0, 59) + '…' : text}` : 'Voice: send failed', 6000)
   }
 

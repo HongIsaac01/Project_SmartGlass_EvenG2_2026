@@ -12,6 +12,10 @@ if not exist node_modules call npm install --omit=dev --no-audit --no-fund
 if not exist .env node relay\token.mjs >nul
 node relay\hooks-install.mjs --if-missing
 
+rem Autostart installed from another (older) folder: point it here.
+set "CTV_LINK=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\ClaudeTaskViewer.cmd"
+if exist "%CTV_LINK%" findstr /C:"%~dp0start.bat" "%CTV_LINK%" >nul || (if exist "%CTV_LINK%" call "%~dp0autostart.bat" --refresh)
+
 netstat -ano | findstr /R /C:":%PORT% .*LISTENING" >nul
 if %errorlevel%==0 (
   echo Relay already running on port %PORT%.
